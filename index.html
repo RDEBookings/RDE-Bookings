@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Redline Basketball</title>
+<meta name="claude:search" content="A step-by-step booking request page for a youth basketball training gym. A parent enters their player's age and skill level, picks a service such as 1 on 1, small group, team tryout, shooting machine or camps, chooses preferred days and times, and sends a request. Red and white sports styling with a live request summary and price.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23d7192a'/%3E%3C/svg%3E">
+<meta name="description" content="Book 1 on 1 training, small groups, team tryouts, the shooting gun and camps at Redline Basketball, Denver East.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#141414;--mute:#5d5d5d;--line:#e2e2e2;--card:#f6f5f3;--red:#d7192a;--redink:#b3121f;--wood:#c98a4b;--ok:#1f7a3a}
+@supports (color:light-dark(#000,#fff)){
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#5d5d5d,#a9a9a9);--line:light-dark(#e2e2e2,#2e2e2e);--card:light-dark(#f6f5f3,#1b1b1b);--redink:light-dark(#b3121f,#ff6b75);--wood:light-dark(#c98a4b,#b27a42);--ok:light-dark(#1f7a3a,#5ccf80)}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.top{background:var(--red);color:#fff;padding:14px max(4vw,16px)}
+.logo{font-family:"Barlow Condensed";font-weight:700;font-size:26px}
+.logo small{font-weight:600;font-size:16px;opacity:.85;margin-left:6px}
+main{max-width:1180px;margin:0 auto;padding:24px max(4vw,16px) 96px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.prog{display:flex;gap:4px;margin-bottom:18px}
+.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.prog i.on{background:var(--red)}
+.stepno{font-size:15px;color:var(--mute);font-weight:600;margin-bottom:4px}
+.q{font-size:clamp(32px,4.4vw,44px);margin-bottom:6px}
+.q:focus{outline:none}
+.sub{color:var(--mute);margin:0 0 18px;max-width:60ch}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;min-height:44px}
+.opt:hover{border-color:var(--mute)}
+.opt[aria-disabled=true]{opacity:.6;cursor:default}.opt[aria-disabled=true]:hover{border-color:var(--line)}
+.opt[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.opt b{font-family:"Barlow Condensed";font-size:26px;line-height:1.1}
+.opt span{color:var(--mute);font-size:15px}
+.opt.big b{font-size:34px}
+.opt.big{padding:20px}
+.opts.chips{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.opts.chips .opt{padding:10px 12px;border-radius:10px}.opts.chips .opt b{font-size:22px}.opts.chips .opt span{font-size:13px}
+.price{font-family:"Barlow Condensed";font-weight:700;font-size:22px;color:var(--ink)!important;margin-top:6px}
+.tag{display:inline-block;background:var(--ok);color:#fff!important;font-size:12px!important;font-weight:600;border-radius:6px;padding:1px 7px;margin-top:4px}
+.dayh{font-size:22px;margin:18px 0 8px}
+.nav{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:11px 20px;min-height:46px;font-weight:600;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;max-width:620px}
+.form .w{grid-column:1/-1}
+label{display:block;font-weight:600;font-size:15px;margin:10px 0 6px}
+input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
+textarea{min-height:96px;resize:vertical}
+.err{color:var(--redink);font-size:14px;font-weight:600;margin-top:8px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.ticket{position:sticky;top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ticket header{background:var(--ink);color:var(--bg);padding:14px 18px}
+.ticket header h2{font-size:26px}
+.ticket dl{margin:0;padding:6px 18px 4px}
+.ticket dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.ticket dt{color:var(--mute);font-size:15px}
+.ticket dd{margin:0;font-weight:600;text-align:right}
+.ticket .tot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 18px 4px;border-top:2px solid var(--ink);margin-top:6px}
+.ticket .tot b{font-family:"Barlow Condensed";font-size:34px;white-space:nowrap}
+.ticket .tot span{font-size:14px;color:var(--mute)}
+.ticket .ph{padding:8px 18px 16px;color:var(--mute);font-size:14px;margin:0}
+.pay{font-size:15px;color:var(--mute);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 8px;max-width:620px}
+.done{border-left:5px solid var(--ok);padding:8px 0 8px 16px;margin:6px 0 16px;max-width:620px}
+.small{font-size:14px;color:var(--mute)}
+.hero{display:block;font-family:"Barlow Condensed";font-weight:700;font-size:clamp(44px,11vw,84px);line-height:.92;color:var(--red);margin:4px 0 10px}
+.mbar{display:none}
+footer{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px) 90px;font-size:14px;color:var(--mute)}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.ticket{position:static}
+.mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--ink);color:var(--bg);padding:10px max(4vw,16px);justify-content:space-between;align-items:center;gap:12px}
+.mbar b{font-family:"Barlow Condensed";font-size:26px;white-space:nowrap}}
+@media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}.opt.big b{font-size:28px}.logo small{display:block;margin-left:0}}
+@media(prefers-reduced-motion:no-preference){.stepcard{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateX(12px)}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">REDLINE BASKETBALL <small>Denver East · 4444 Forest St</small></div>
+</header>
+<main>
+  <div class="wrap">
+    <div><div class="prog" id="prog"></div><div id="step" aria-live="polite"></div></div>
+    <aside class="ticket" id="ticket"></aside>
+  </div>
+</main>
+<footer>We only use what you send here to set up your player's training. We don't sell it or share it. No payment is taken on this site.</footer>
+<div class="mbar" id="mbar"><span id="mlabel">Start here</span><b id="mprice"></b></div>
+<script>
+{
+/* ================= SETTINGS: edit these ================= */
+/* Web address of the Google Sheet script (from Deploy > Web app). Leave "" for preview mode: nothing is sent. */
+const ENDPOINT="";
+const COACHES=["Mike","Jordan","Ro","Aaron"];
+const PRIV=100;                                  /* 1 on 1, per hour */
+const SHOT={solo:35,coach:60};                   /* shooting gun, per 30 minutes */
+const LENS={sgs:[[6,429,"6 weeks"],[8,549,"8 weeks"],[12,799,"12 weeks"],["mo",300,"Monthly"]],gull:[[4,99,"4 weeks"],[8,179,"8 weeks"]]};
+const CAMP={day:95,week:425};
+/* Holiday camp days, 9 am to 1 pm. Past dates hide themselves. */
+const HOLIDAY=[["Winter break",["2026-12-21","2026-12-22","2026-12-23","2026-12-28","2026-12-29","2026-12-30","2027-01-04"]],["School days off",["2027-01-18","2027-02-15","2027-02-26","2027-04-30"]],["Spring break",["2027-03-29","2027-03-30","2027-03-31","2027-04-01","2027-04-02"]]];
+const SUMMER_START="2027-06-07",SUMMER_WEEKS=10,CLOSED=["2027-07-05"];
+/* Court hours (0 = Sunday), from the 2027 half-court availability sheet. */
+const HOURS=[[540,960],[360,960],[360,960],[360,960],[360,960],[360,1260],[840,1260]];
+/* ======================================================== */
+
+const AGES=[["5-7","Ages 5 to 7","Little 'Gulls"],["7-10","Ages 7 to 10","Elementary"],["ms","Middle school","Grades 6 to 8"],["hs","High school","Grades 9 to 12"]];
+const LEVELS=[["Rookie","New to organized basketball, learning the basics"],["Rotation","Plays on a team, building consistent skills"],["Starter","Starts for a school or club team"],["College Bound","High school players working toward college"]];
+const SEASONS=[["Winter","Dec to Feb"],["Spring","Mar to May"],["Summer","Jun to Aug"],["Fall","Sep to Nov"]];
+const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],DAYORDER=[1,2,3,4,5,6,0];
+const WINDOWS=[["am","Morning","Before noon"],["mid","Midday","Noon to 3 pm"],["pm","After school","3 pm and later"]];
+const P={priv:"1 on 1",sg:"Small group",team:"Team tryout",shot:"Shooting gun",camp:"Camp"};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Math.round(n).toLocaleString("en-US");
+const fmt=m=>(Math.floor(m/60)%12||12)+(m%60?":"+String(m%60).padStart(2,"0"):"")+(m<720?" am":" pm");
+const pd=x=>{const [y,m,d]=x.split("-").map(Number);return new Date(y,m-1,d)};
+const iso=dt=>dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");
+const md=dt=>dt.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const dayl=dt=>dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+const label=(arr,k)=>(arr.find(x=>x[0]===k)||[])[1];
+function tomorrow(){const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate()+1)}
+function ageGroup(a){a=+a;return a<=7?"5-7":a<=10?"7-10":a<=14?"ms":"hs"}
+const ord=g=>g+(g===1?"st":g===2?"nd":g===3?"rd":"th");
+const program=g=>g<=8?"Redline Prep or Bureau":g===9?"Bureau 8th/9th":"RMA, college-bound";
+
+let st={},pl=null,idx=0,sent=null;
+const AG=()=>pl?ageGroup(pl.age):"";
+const PATHS={
+ priv:()=>["menu","pcoach","when","contact"],
+ sg:()=>st.sgmode==="multi"?["menu","sgmode","sgcount","len","when","contact"]:["menu","sgmode","len","when","contact"],
+ team:()=>["menu","season","grade","contact"],
+ shot:()=>st.mmode==="coach"?["menu","mmode","mcoach","mlen","when","contact"]:["menu","mmode","mlen","when","contact"],
+ camp:()=>["menu","ctype","cdays","contact"]};
+const steps=()=>!pl?["start","player"]:st.path?PATHS[st.path]():["menu"];
+
+/* ---------- camps ---------- */
+function summerWeeks(){const out=[],s0=pd(SUMMER_START),t=iso(tomorrow());for(let w=0;w<SUMMER_WEEKS;w++){const mon=new Date(s0);mon.setDate(s0.getDate()+7*w);const ds=[];for(let i=0;i<5;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);if(!CLOSED.includes(iso(d)))ds.push(iso(d))}
+ const fri=new Date(mon);fri.setDate(mon.getDate()+4);if(iso(mon)<t)continue;out.push({id:iso(mon),label:"Week of "+md(mon),sub:md(mon)+" to "+md(fri)+(ds.length<5?", 4 days":""),price:Math.min(CAMP.week,ds.length*CAMP.day),days:ds.length,group:"Summer camp, 9 am to 1 pm"})}return out}
+function campItems(){const t=iso(tomorrow());if(st.ctype==="summer")return summerWeeks();
+ return HOLIDAY.flatMap(([g,ds])=>ds.filter(x=>x>=t).map(x=>({id:x,label:dayl(pd(x)),sub:"9:00 am to 1:00 pm",price:CAMP.day,days:1,group:g})))}
+const campPick=()=>campItems().filter(i=>(st.cdays||[]).includes(i.id));
+
+/* ---------- price ---------- */
+function players(){return st.path==="sg"&&st.sgmode==="multi"?st.sgcount||2:1}
+function total(){
+ if(st.path==="priv"&&st.pcoach)return [PRIV,"per 1-hour session"];
+ if(st.path==="sg"&&st.len!=null){const l=LENS[AG()==="5-7"?"gull":"sgs"].find(x=>x[0]==st.len);return l?[l[1],(l[0]==="mo"?"per month":l[2])+(players()>1?", per player":"")]:null}
+ if(st.path==="team"&&st.grade)return ["Free","tryout"];
+ if(st.path==="shot"&&st.mlen&&st.mmode)return [SHOT[st.mmode]*st.mlen/30,"per "+st.mlen+"-minute session"];
+ if(st.path==="camp"&&st.cdays&&st.cdays.length){const p=campPick(),n=p.reduce((a,i)=>a+i.days,0);return [p.reduce((a,i)=>a+i.price,0),n+" camp day"+(n===1?"":"s")]}
+ return null}
+const priceText=t=>t?(typeof t[0]==="number"?money(t[0]):t[0]):"";
+
+function whenText(){const d=(st.days||[]).slice().sort((a,b)=>DAYORDER.indexOf(+a)-DAYORDER.indexOf(+b)).map(x=>DAYS[x]),w=(st.wins||[]).map(x=>label(WINDOWS,x));
+ return [d.length?d.join(", "):"Any day",w.length?w.join(", ").toLowerCase():"any time"].join(", ")+(st.start?", from "+md(pd(st.start)):"")}
+function describe(){
+ if(st.path==="priv")return `1 on 1 with ${st.pcoach==="any"?"any coach":"Coach "+st.pcoach}`;
+ if(st.path==="sg"){const l=LENS[AG()==="5-7"?"gull":"sgs"].find(x=>x[0]==st.len)||[];return `Small group, ${l[2]||""}`+(players()>1?`, ${players()} players`:", free agent")}
+ if(st.path==="team")return `${st.season} season tryout, ${ord(st.grade)} grade (${program(st.grade)})`;
+ if(st.path==="shot")return `Shooting gun, ${st.mlen} min ${st.mmode==="coach"?"with Coach "+st.mcoach:"on your own"}`;
+ if(st.path==="camp")return `${st.ctype==="summer"?"Summer":"Holiday"} camp: ${campPick().map(i=>i.label).join("; ")}`;
+ return ""}
+
+/* ---------- summary card ---------- */
+function ticket(){
+ const rows=[];
+ if(pl){rows.push(["Player",pl.first+", age "+pl.age]);rows.push(["Level",pl.level])}
+ if(st.path)rows.push(["Service",P[st.path]]);
+ if(st.pcoach)rows.push(["Coach",st.pcoach==="any"?"Any coach":st.pcoach]);
+ if(st.sgmode)rows.push(["Players",st.sgmode==="multi"?(st.sgcount||"2+")+" players":"Free agent"]);
+ if(st.len!=null)rows.push(["Length",st.len==="mo"?"Monthly":st.len+" weeks"]);
+ if(st.season)rows.push(["Season",st.season]);
+ if(st.grade)rows.push(["Grade",ord(st.grade)]);
+ if(st.mmode)rows.push(["Session",st.mmode==="coach"?"With a coach":"On your own"]);
+ if(st.mcoach)rows.push(["Coach",st.mcoach]);
+ if(st.mlen)rows.push(["Length",st.mlen+" minutes"]);
+ if(st.ctype)rows.push(["Camp",st.ctype==="summer"?"Summer camp":"Holiday camp"]);
+ if(st.cdays&&st.cdays.length)rows.push([st.ctype==="summer"?"Weeks":"Days",campPick().map(i=>st.ctype==="summer"?i.label.replace("Week of ",""):i.label).join("; ")]);
+ if(st.whenSet)rows.push(["Best times",whenText()]);
+ const t=total();
+ $("ticket").innerHTML=`<header><h2>Your request</h2></header>`+(rows.length?`<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`:`<p class="ph" style="padding-top:16px">Your choices show up here as you go, with the price.</p>`)+
+  (t?`<div class="tot"><span>${esc(t[1])}</span><b>${esc(priceText(t))}</b></div><p class="ph">${t[0]==="Free"?"No charge to try out.":"Nothing to pay now. You pay once Redline confirms your time."}</p>`:"");
+ $("mlabel").textContent=st.path?P[st.path]:pl?pl.first:"Start here";$("mprice").textContent=priceText(t);
+}
+
+/* ---------- screens ---------- */
+function opt(key,val,title,sub,extra="",big=false){return `<button type="button" class="opt${big?" big":""}" data-k="${key}" data-val="${esc(val)}" aria-pressed="${st[key]==val}"><b>${esc(title)}</b>${sub?`<span>${sub}</span>`:""}${extra}</button>`}
+function tog(key,val,title,sub){return `<button type="button" class="opt" data-tog="${key}" data-val="${esc(val)}" aria-pressed="${(st[key]||[]).includes(String(val))}"><b>${esc(title)}</b>${sub?`<span>${esc(sub)}</span>`:""}</button>`}
+const off=(title,sub)=>`<div class="opt big" aria-disabled="true"><b>${esc(title)}</b><span>${sub}</span></div>`;
+const field=(id,lab,type="text",extra="",v="")=>`<div><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(v)}" ${extra}></div>`;
+const STEP={
+ start:()=>[`<span class="hero">REDLINE BASKETBALL</span>`,"Request 1 on 1s, small groups, team tryouts, the shooting gun and camps in a couple of minutes. Tell us what your player can do and we'll show what fits.",`<div class="nav"><button type="button" class="btn" id="begin" style="font-size:18px;padding:14px 26px">Get started</button></div>`,"none"],
+ player:()=>["About your player","We use this to show the sessions that fit. First name only is fine.",`<form class="form" id="pf" novalidate>
+  ${field("afirst","Player first name","text",'autocomplete="off" maxlength="40"',st.afirst)}${field("age","Player age","number",'min="4" max="19" inputmode="numeric"',st.age)}
+  <div class="w"><label for="level">What level are they playing at?</label><select id="level"><option value="">Choose a level</option>${LEVELS.map(l=>`<option value="${l[0]}" ${st.level===l[0]?"selected":""}>${l[0]}: ${l[1]}</option>`).join("")}</select></div>
+  <p class="err w" id="ferr" hidden></p></form>`,true],
+ menu:()=>{const ag=AG(),young=ag==="5-7"||ag==="7-10";return [`What does ${esc(pl.first)} want to do?`,`Showing what fits a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player.`,`<div class="opts">
+  ${opt("path","priv","1 on 1",`Any coach or your pick. ${money(PRIV)} an hour`,"",true)}
+  ${opt("path","sg","Small group",`${esc(label(AGES,ag))} · ${esc(pl.level)} groups. Up to ${ag==="5-7"?12:8} players`,"",true)}
+  ${opt("path","team","Join a Team","Tryouts every season. No charge to try out","",true)}
+  ${opt("path","shot","Shooting Gun",young?"Dr. Dish shooting machine, with a coach at this age":`Dr. Dish shooting machine. ${money(SHOT.solo)} per 30 min, ${money(SHOT.coach)} with a coach`,"",true)}
+  ${ag==="hs"?off("Camps","Camps are for elementary and middle school."):opt("path","camp","Camps",`Holiday and summer camps, 9 am to 1 pm. ${money(CAMP.day)} a day`,"",true)}</div>`,false]},
+ pcoach:()=>["Who do you want to train with?","1-hour sessions on the privates half court.",`<div class="opts">${opt("pcoach","any","Any coach","The first coach who fits your times","",true)}</div><h3 class="dayh">Or pick a coach</h3><div class="opts">${COACHES.map(c=>opt("pcoach",c,"Coach "+c,"")).join("")}</div>`,false],
+ sgmode:()=>["Who's playing?","",`<div class="opts">${opt("sgmode","free","Just "+esc(pl.first),"We place them in a group that fits their age and level","",true)}${opt("sgmode","multi","With teammates","2 to 6 players train together","",true)}</div>`,false],
+ sgcount:()=>["How many players?",`Including ${esc(pl.first)}. We'll get the other players' details when we call.`,`<div class="opts">${[2,3,4,5,6].map(n=>opt("sgcount",n,n+" players","")).join("")}</div>`,false],
+ len:()=>{const L=LENS[AG()==="5-7"?"gull":"sgs"];return ["How long?",players()>1?"Price per player.":"",`<div class="opts">${L.map(l=>opt("len",l[0],l[0]==="mo"?"Monthly":l[0]+" weeks",l[0]==="mo"?"Billed each month":"",`<span class="price">${money(l[1])}${l[0]==="mo"?" / mo":""}</span>`)).join("")}</div>`,false]},
+ season:()=>["Which season?","Tryouts run once a season, and there is no charge to try out.",`<div class="opts">${SEASONS.map(s=>opt("season",s[0],s[0]+" season",s[1])).join("")}</div>`,false],
+ grade:()=>{const g0=Math.min(12,Math.max(2,pl.age-5));return ["Which grade is the tryout for?",`Suggested from ${esc(pl.first)}'s age. Pick a different one if they play up.`,`<div class="opts">${Array.from({length:11},(_,i)=>i+2).map(g=>opt("grade",g,ord(g)+" grade",program(g),g===g0?`<span class="tag">Suggested</span>`:"")).join("")}</div>`,false]},
+ mmode:()=>{const big=["ms","hs"].includes(AG());return ["On your own or with a coach?","30-minute sessions on the Dr. Dish shooting machine.",`<div class="opts">${big?opt("mmode","solo","On your own","The machine rebounds and passes every shot back",`<span class="price">${money(SHOT.solo)} per 30 min</span>`):off("On your own","For middle and high school players only.")}${opt("mmode","coach","With a coach","A coach runs the drills and fixes form",`<span class="price">${money(SHOT.coach)} per 30 min</span>`)}</div>`,false]},
+ mcoach:()=>["Pick a coach","",`<div class="opts">${opt("mcoach","Any coach","Any coach","")}${COACHES.map(c=>opt("mcoach",c,"Coach "+c,"")).join("")}</div>`,false],
+ mlen:()=>{const r=SHOT[st.mmode]||SHOT.solo;return ["How long?","",`<div class="opts">${[[30,"One session"],[60,"Two back-to-back sessions"]].map(([m,s])=>opt("mlen",m,m+" minutes",s,`<span class="price">${money(r*m/30)}</span>`)).join("")}</div>`,false]},
+ when:()=>{const t=iso(tomorrow()),j="2027-01-01",mn=t<j?j:t;return ["When works best?","Pick every day and time that could work. We'll find the best fit and confirm with you.",
+  `<h3 class="dayh">Days</h3><div class="opts chips">${DAYORDER.map(d=>tog("days",d,DAYS[d],fmt(HOURS[d][0])+" to "+fmt(HOURS[d][1]))).join("")}</div>
+  <h3 class="dayh">Times</h3><div class="opts chips">${WINDOWS.map(w=>tog("wins",w[0],w[1],w[2])).join("")}</div>
+  <div style="max-width:300px">${field("start","Earliest start date","date",`min="${mn}"`,st.start||"")}</div>
+  <p class="small">Openings start January 1, 2027. Leave days or times blank if anything works.</p>`,true]},
+ ctype:()=>["Which camps?","Half-day camps, 9:00 am to 1:00 pm, grouped by age and level.",`<div class="opts">${opt("ctype","holiday","Holiday camps",`Winter break, school days off and spring break. ${money(CAMP.day)} a day`,"",true)}${opt("ctype","summer","Summer camps",`Booked by the week. ${money(CAMP.week)} a week`,"",true)}</div>`,false],
+ cdays:()=>{const its=campItems(),sum=st.ctype==="summer",g={};its.forEach(i=>(g[i.group]=g[i.group]||[]).push(i));
+  return [sum?"Pick your weeks":"Pick your days",`Tap every ${sum?"week":"day"} you want, then Continue.`,
+  its.length?Object.entries(g).map(([h,is])=>`<h3 class="dayh">${esc(h)}</h3><div class="opts">${is.map(i=>`<button type="button" class="opt" data-tog="cdays" data-val="${esc(i.id)}" aria-pressed="${(st.cdays||[]).includes(i.id)}"><b>${esc(i.label)}</b><span>${esc(i.sub)}</span><span class="price">${money(i.price)}</span></button>`).join("")}</div>`).join("")+`<p class="err" id="cerr" hidden>Pick at least one ${sum?"week":"day"}.</p>`:`<p class="sub">No dates left to book. Go back and pick another camp.</p>`,its.length>0]},
+ contact:()=>{const t=total(),team=st.path==="team";
+  return ["Where should we reach you?",`${esc(describe())}. Redline will call or text within one business day to confirm ${team?"the tryout date":"the time and payment"}.`,`<form class="form" id="cf" novalidate>
+  ${field("pfirst","Parent first name","text",'autocomplete="given-name" maxlength="40"',st.pfirst)}${field("plast","Parent last name","text",'autocomplete="family-name" maxlength="40"',st.plast)}
+  ${field("phone","Mobile phone","tel",'autocomplete="tel" inputmode="tel" maxlength="20"',st.phone)}${field("email","Email","email",'autocomplete="email" maxlength="80"',st.email)}
+  <div class="w"><label for="ref">Did a Redline coach invite you?</label><select id="ref"><option value="">No</option>${COACHES.map(c=>`<option ${st.ref===c?"selected":""}>${c}</option>`).join("")}</select></div>
+  <div class="w"><label for="msg">Anything we should know? (optional)</label><textarea id="msg" maxlength="600" placeholder="Position, goals, other times that work">${esc(st.msg)}</textarea></div>
+  <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" tabindex="-1" autocomplete="off"></div>
+  <p class="err w" id="ferr" hidden></p></form>
+  <div class="pay">${team?"No charge to try out.":`${t?esc(priceText(t))+" "+esc(t[1])+". ":""}Nothing is charged on this site. You pay once Redline confirms.`}</div>
+  <div class="nav"><button type="button" class="btn ghost" id="back">Back</button><button type="button" class="btn" id="send">Send request</button></div>`,"none"]},
+ done:()=>[sent.service==="Team tryout"?"Tryout requested":"Request sent",`Thanks, ${esc(sent.parentFirst)}. Redline will call or text ${esc(sent.phone)} within one business day to confirm.`,`<div class="done"><b>${esc(sent.player)}</b>: ${esc(sent.details)}${sent.bestTimes?`<br><span class="small">Best times: ${esc(sent.bestTimes)}</span>`:""}</div>${ENDPOINT?"":`<p class="pay">Preview mode: this request was not sent anywhere.</p>`}<div class="nav"><button type="button" class="btn" id="again">Request something else for ${esc(pl.first)}</button></div>`,"none"]
+};
+
+/* ---------- render + navigation ---------- */
+function render(){
+ const S=steps(),k=sent?"done":S[idx];
+ const [q,sub,body,showNext]=STEP[k]();
+ $("prog").innerHTML=(pl&&!st.path&&!sent?["menu","a","b","c"]:S).map((_,i)=>`<i class="${i<=idx||sent?"on":""}"></i>`).join("");
+ $("prog").style.display=k==="start"?"none":"";
+ const nextOk=showNext===true||(showNext===false&&st[k]!=null&&k!=="menu");
+ $("step").innerHTML=`<div class="stepcard">${k==="start"?"":`<div class="stepno">${sent?"Done":!pl?"Step 1":"Step "+(idx+2)+(st.path?" of "+(S.length+1):"")}</div>`}<h1 class="q" tabindex="-1">${q}</h1>${sub?`<p class="sub">${sub}</p>`:""}${body}${showNext==="none"?"":`<div class="nav">${idx>0||k==="player"||k==="menu"?`<button type="button" class="btn ghost" id="back">Back</button>`:""}${nextOk?`<button type="button" class="btn" id="next">Continue</button>`:""}</div>`}</div>`;
+ ticket()}
+function focusTop(){const h=$("step").querySelector(".q");if(h)h.focus({preventScroll:true});const top=$("step").getBoundingClientRect().top;if(top<0||top>innerHeight*.6)scrollTo({top:0})}
+function go(d){idx=Math.max(0,Math.min(steps().length-1,idx+d));render();focusTop()}
+function advance(){const at=idx;setTimeout(()=>{if(idx===at&&!sent)go(1)},150)}
+const CLEAR=["pcoach","sgmode","sgcount","len","season","grade","mmode","mcoach","mlen","ctype","cdays"];
+function clearAfter(k){const S=steps(),i=S.indexOf(k);S.slice(i+1).forEach(x=>{if(CLEAR.includes(x))delete st[x]})}
+function err(msg){const e=$("ferr");e.textContent=msg;e.hidden=false}
+function keepContact(){["pfirst","plast","phone","email","msg"].forEach(x=>{if($(x))st[x]=$(x).value.trim()});if($("ref"))st.ref=$("ref").value}
+
+$("step").addEventListener("click",async e=>{
+ const tg=e.target.closest("[data-tog]");
+ if(tg){const k=tg.dataset.tog,v=tg.dataset.val,a=st[k]||[];st[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v];tg.setAttribute("aria-pressed",st[k].includes(v));if(k==="cdays")$("cerr").hidden=true;else st.whenSet=true;ticket();return}
+ const o=e.target.closest("[data-k]");
+ if(o){const k=o.dataset.k;let v=o.dataset.val;if(["sgcount","mlen","grade"].includes(k)||(k==="len"&&v!=="mo"))v=+v;
+  if(k==="path"&&st.path!==v){const keep={};["pfirst","plast","phone","email","ref"].forEach(x=>{if(st[x])keep[x]=st[x]});st={...keep,path:v}}
+  else if(st[k]!==v)clearAfter(k);
+  st[k]=v;render();advance();return}
+ const id=e.target.id;
+ if(id==="begin"){idx=1;render();focusTop();return}
+ if(id==="back"){if(steps()[idx]==="contact")keepContact();
+  if(steps()[idx]==="menu"&&pl){st={...st,afirst:pl.first,age:pl.age,level:pl.level};pl=null;idx=1;render();focusTop();return}
+  if(steps()[idx]==="when"&&$("start"))st.start=$("start").value;
+  go(-1);return}
+ if(id==="next"){const k=steps()[idx];
+  if(k==="player"){const f=$("afirst").value.trim(),a=$("age").value.trim(),l=$("level").value;st.afirst=f;st.age=a;st.level=l;
+   if(!f||!a||!l)return err("Fill in all three to continue.");
+   if(+a<4||+a>19)return err("Player age should be 4 to 19.");
+   pl={first:f,age:+a,level:l};st={path:null};idx=0;render();focusTop();return}
+  if(k==="when"){st.start=$("start").value;st.whenSet=true}
+  if(k==="cdays"&&!(st.cdays&&st.cdays.length)){$("cerr").hidden=false;return}
+  go(1);return}
+ if(id==="send"){keepContact();
+  if(!st.pfirst||!st.plast||!st.phone||!st.email)return err("Add your name, phone and email so we can confirm.");
+  if(st.phone.replace(/\D/g,"").length<10)return err("Check the phone number.");
+  if(!$("email").checkValidity()||!/@.+\./.test(st.email))return err("Check the email address.");
+  const t=total(),data={service:P[st.path],details:describe(),price:t?priceText(t)+" "+t[1]:"",players:players(),
+   player:pl.first,age:pl.age,level:pl.level,bestTimes:PATHS[st.path]().includes("when")?whenText():"",
+   parentFirst:st.pfirst,parentLast:st.plast,phone:st.phone,email:st.email,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview"};
+  const b=e.target;b.disabled=true;b.textContent="Sending...";
+  try{if(ENDPOINT)await fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});
+   sent=data;render();focusTop()}
+  catch(_){b.disabled=false;b.textContent="Send request";err("We couldn't send that. Check your connection and try again.")}
+  return}
+ if(id==="again"){const keep={};["pfirst","plast","phone","email","ref"].forEach(x=>{if(st[x])keep[x]=st[x]});st={...keep,path:null};sent=null;idx=0;render();focusTop()}
+});
+render();
+}
+</script>
+</body>
+</html>
