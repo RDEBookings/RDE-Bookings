@@ -108,7 +108,8 @@ const CAMP={day:95,week:425};
 const HOLIDAY=[["Winter break",["2026-12-21","2026-12-22","2026-12-23","2026-12-28","2026-12-29","2026-12-30","2027-01-04"]],["School days off",["2027-01-18","2027-02-15","2027-02-26","2027-04-30"]],["Spring break",["2027-03-29","2027-03-30","2027-03-31","2027-04-01","2027-04-02"]]];
 const SUMMER_START="2027-06-07",SUMMER_WEEKS=10,CLOSED=["2027-07-05"];
 /* Court hours (0 = Sunday), from the 2027 half-court availability sheet. */
-const HOURS=[[540,960],[360,960],[360,960],[360,960],[360,960],[360,1260],[840,1260]];
+let HOURS=[[540,960],[360,960],[360,960],[360,960],[360,960],[360,1260],[840,1260]];   /* used until the Sheet's Court hours tab loads */
+let CLOSEDDATES=[];                                                                    /* filled from the Sheet's Closed dates tab */
 /* ======================================================== */
 
 const AGES=[["5-7","Ages 5 to 7","Little 'Gulls"],["7-10","Ages 7 to 10","Elementary"],["ms","Middle school","Grades 6 to 8"],["hs","High school","Grades 9 to 12"]];
@@ -236,10 +237,10 @@ const STEP={
  mcoach:()=>["Pick a coach","",`<div class="opts">${opt("mcoach","Any coach","Any coach","")}${COACHES.map(c=>opt("mcoach",c,"Coach "+c,"")).join("")}</div>`,false],
  mlen:()=>{const r=SHOT[st.mmode]||SHOT.solo;return ["How long?","",`<div class="opts">${[[30,"One session"],[60,"Two back-to-back sessions"]].map(([m,s])=>opt("mlen",m,m+" minutes",s,`<span class="price">${money(r*m/30)}</span>`)).join("")}</div>`,false]},
  when:()=>{const t=iso(tomorrow()),j="2027-01-01",mn=t<j?j:t;return ["When works best?","Pick every day and time that could work. We'll find the best fit and confirm with you.",
-  `<h3 class="dayh">Days</h3><div class="opts chips">${DAYORDER.map(d=>tog("days",d,DAYS[d],fmt(HOURS[d][0])+" to "+fmt(HOURS[d][1]))).join("")}</div>
+  `<h3 class="dayh">Days</h3><div class="opts chips">${DAYORDER.map(d=>HOURS[d]?tog("days",d,DAYS[d],fmt(HOURS[d][0])+" to "+fmt(HOURS[d][1])):`<div class="opt" aria-disabled="true"><b>${DAYS[d]}</b><span>Closed</span></div>`).join("")}</div>
   <h3 class="dayh">Times</h3><div class="opts chips">${WINDOWS.map(w=>tog("wins",w[0],w[1],w[2])).join("")}</div>
   <div style="max-width:300px">${field("start","Earliest start date","date",`min="${mn}"`,st.start||"")}</div>
-  <p class="small">Openings start January 1, 2027. Leave days or times blank if anything works.</p>`,true]},
+  <p class="small">Openings start January 1, 2027. Leave days or times blank if anything works.</p>${closedNote()}`,true]},
  ctype:()=>["Which camps?","Half-day camps, 9:00 am to 1:00 pm, grouped by age and level.",`<div class="opts">${opt("ctype","holiday","Holiday camps",`Winter break, school days off and spring break. ${money(CAMP.day)} a day`,"",true)}${opt("ctype","summer","Summer camps",`Booked by the week. ${money(CAMP.week)} a week`,"",true)}</div>`,false],
  cdays:()=>{const its=campItems(),sum=st.ctype==="summer",g={};its.forEach(i=>(g[i.group]=g[i.group]||[]).push(i));
   return [sum?"Pick your weeks":"Pick your days",`Tap every ${sum?"week":"day"} you want, then Continue.`,
@@ -256,6 +257,11 @@ const STEP={
   <div class="nav"><button type="button" class="btn ghost" id="back">Back</button><button type="button" class="btn" id="send">Send request</button></div>`,"none"]},
  done:()=>[sent.service==="Team tryout"?"Tryout requested":"Request sent",`Thanks, ${esc(sent.parentFirst)}. Redline will call or text ${esc(sent.phone)} within one business day to confirm.`,`<div class="done"><b>${esc(sent.player)}</b>: ${esc(sent.details)}${sent.bestTimes?`<br><span class="small">Best times: ${esc(sent.bestTimes)}</span>`:""}</div>${ENDPOINT?"":`<p class="pay">Preview mode: this request was not sent anywhere.</p>`}<div class="nav"><button type="button" class="btn" id="again">Request something else for ${esc(pl.first)}</button></div>`,"none"]
 };
+
+function closedNote(){const t=iso(tomorrow()),up=CLOSEDDATES.filter(c=>c.date>=t).slice(0,8);return up.length?`<p class="small">Closed: ${up.map(c=>esc(md(pd(c.date)))+(c.reason?" ("+esc(c.reason)+")":"")).join(", ")}.</p>`:""}
+/* Court hours and closed dates come from the Google Sheet when it is connected. */
+if(ENDPOINT)fetch(ENDPOINT+"?hours=1").then(r=>r.json()).then(d=>{if(Array.isArray(d.hours)&&d.hours.length===7){HOURS=d.hours.map(h=>Array.isArray(h)&&h.length===2&&h.every(Number.isFinite)?h:null);if(st.days)st.days=st.days.filter(x=>HOURS[+x])}
+ if(Array.isArray(d.closed))CLOSEDDATES=d.closed.filter(c=>c&&/^\d{4}-\d\d-\d\d$/.test(c.date));if(!sent&&steps()[idx]==="when")render()}).catch(()=>{});
 
 /* ---------- render + navigation ---------- */
 function render(){
