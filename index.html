@@ -109,14 +109,14 @@ const HOLIDAY=[["Winter break",["2026-12-21","2026-12-22","2026-12-23","2026-12-
 /* Basketball Scorers Clinics (drop in, paid at the door). fit = age group from the player's age. */
 const CLINIC_PRICE=30;
 const CLINICS=[
- {id:"fb-sat",name:"First Buckets",grades:"Grades K to 2",fit:"5-7",when:"Saturday, 1:00 pm"},
- {id:"el-fri",name:"Elementary",grades:"Grades 3 to 5",fit:"7-10",when:"Friday, 5:30 pm"},
- {id:"el-sun",name:"Elementary",grades:"Grades 3 to 5",fit:"7-10",when:"Sunday, 10:30 am"},
- {id:"ms-fri",name:"Middle School",grades:"Grades 6 to 8",fit:"ms",when:"Friday, 5:30 pm"},
- {id:"ms-sun",name:"Middle School",grades:"Grades 6 to 8",fit:"ms",when:"Sunday, 10:30 am"},
- {id:"go-fri",name:"Girls Only",grades:"All ages",fit:"all",when:"Friday, 6:30 pm"},
- {id:"go-sun",name:"Girls Only",grades:"All ages",fit:"all",when:"Sunday, 12:00 pm"},
- {id:"cb-sun",name:"College Bound",grades:"High school",fit:"hs",when:"Sunday, 2:00 pm"}];
+ {id:"fb-sat",name:"First Buckets",grades:"Grades K to 2",fit:"5-7",when:"Every Saturday, 1:00 pm"},
+ {id:"el-fri",name:"Elementary",grades:"Grades 3 to 5",fit:"7-10",when:"Every Friday, 5:30 pm"},
+ {id:"el-sun",name:"Elementary",grades:"Grades 3 to 5",fit:"7-10",when:"Every Sunday, 10:30 am"},
+ {id:"ms-fri",name:"Middle School",grades:"Grades 6 to 8",fit:"ms",when:"Every Friday, 5:30 pm"},
+ {id:"ms-sun",name:"Middle School",grades:"Grades 6 to 8",fit:"ms",when:"Every Sunday, 10:30 am"},
+ {id:"go-fri",name:"Girls Only",grades:"All ages",fit:"all",when:"Every Friday, 6:30 pm"},
+ {id:"go-sun",name:"Girls Only",grades:"All ages",fit:"all",when:"Every Sunday, 12:00 pm"},
+ {id:"cb-sun",name:"College Bound",grades:"High school",fit:"hs",when:"Every Sunday, 2:00 pm"}];
 const SUMMER_START="2027-06-07",SUMMER_WEEKS=10,CLOSED=["2027-07-05"];
 /* Court hours (0 = Sunday), from the 2027 half-court availability sheet. */
 let HOURS=[[540,960],[360,960],[360,960],[360,960],[360,960],[360,1260],[840,1260]];   /* used until the Sheet's Court hours tab loads */
@@ -257,7 +257,7 @@ const STEP={
   <p class="small">Openings start January 1, 2027. Leave days or times blank if anything works.</p>${closedNote()}`,true]},
  clinic:()=>{const ag=AG(),fits=CLINICS.filter(c=>c.fit===ag||c.fit==="all"),rest=CLINICS.filter(c=>!fits.includes(c)),
   btn=c=>`<button type="button" class="opt" data-tog="clinics" data-val="${c.id}" aria-pressed="${(st.clinics||[]).includes(c.id)}"><b>${esc(c.name)}</b><span>${esc(c.when)}</span><span>${esc(c.grades)}</span></button>`;
-  return ["Pick your clinics",`Scorers Clinics are drop-in skills sessions. ${money(CLINIC_PRICE)} each, paid at the door. Tap every one you'd like to come to.`,
+  return ["Pick your clinics",`Scorers Clinics are weekly drop-in skills sessions. ${money(CLINIC_PRICE)} each time, paid at the door. Tap every one you'd like to come to.`,
   `<h3 class="dayh">For ${esc(pl.first)}</h3><div class="opts">${fits.map(btn).join("")}</div>`+(rest.length?`<h3 class="dayh">Other clinics</h3><p class="small" style="margin:0 0 8px">For other ages, if ${esc(pl.first)} plays up or down.</p><div class="opts">${rest.map(btn).join("")}</div>`:"")+`<p class="err" id="cerr" hidden>Pick at least one clinic.</p>`,true]},
  ctype:()=>["Which camps?","Half-day camps, 9:00 am to 1:00 pm, grouped by age and level.",`<div class="opts">${opt("ctype","holiday","Holiday camps",`Winter break, school days off and spring break. ${money(CAMP.day)} a day`,"",true)}${opt("ctype","summer","Summer camps",`Booked by the week. ${money(CAMP.week)} a week`,"",true)}</div>`,false],
  cdays:()=>{const its=campItems(),sum=st.ctype==="summer",g={};its.forEach(i=>(g[i.group]=g[i.group]||[]).push(i));
