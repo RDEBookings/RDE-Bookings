@@ -305,7 +305,7 @@ $("step").addEventListener("click",async e=>{
   if(!$("email").checkValidity()||!/@.+\./.test(st.email))return err("Check the email address.");
   const t=total(),data={sport:SPORTS[sport],service:P[st.path],details:describe(),price:t?priceText(t)+" "+t[1]:"",players:players(),
    player:pl.first,age:pl.age,level:pl.level,bestTimes:PATHS[st.path]().includes("when")?whenText():"",
-   parentFirst:st.pfirst,parentLast:st.plast,phone:st.phone,email:st.email,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview"};
+   coach:st.pcoach&&st.pcoach!=="any"?st.pcoach:st.mcoach&&st.mcoach!=="Any coach"?st.mcoach:"",parentFirst:st.pfirst,parentLast:st.plast,phone:st.phone,email:st.email,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview"};
   const b=e.target;b.disabled=true;b.textContent="Sending...";
   try{if(ENDPOINT)await fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});
    sent=data;render();focusTop()}
