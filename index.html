@@ -317,7 +317,7 @@ const STEP={
   ${opt("path","vteam","Join a Team","Tryouts every season. No charge to try out.","",true)}
   ${opt("path","vcamp","Clinics and camps","Holiday and summer sessions.","",true)}</div>`,false];return [`What does ${esc(pl.first)} want to do?`,`Showing what fits a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player.`,`<div class="opts">
   ${privOpts(false)}
-  ${opt("path","drop","Scoring Clinics",`Weekly Drop-in Skills Clinics. ${money(CLINIC_PRICE)} paid at the door.`,"",true)}
+  ${opt("path","drop","Scoring Clinics",`Weekly Drop-in Skills Clinics. Focus: Shot Mechanics, Ball Handling, Layups. ${money(CLINIC_PRICE)} paid at the door.`,"",true)}
   ${opt("path","team","Join a Team","Tryouts every season. No charge to try out.","",true)}
   ${opt("path","shot","Shooting Gun",young?"Dr. Dish shooting machine, with a coach at this age.":`Dr. Dish shooting machine. ${money(SHOT.solo)} per 30 min, ${money(SHOT.coach)} with a coach.`,"",true)}
   ${ag==="hs"?off("Camps","Camps are for elementary and middle school."):opt("path","camp","Camps",`Holiday and summer camps, 9 am to 1 pm. ${money(CAMP.day)} a day.`,"",true)}</div>`,false]},
@@ -351,7 +351,7 @@ const STEP={
  clinic:()=>{const ag=AG(),L=clinicList(),fits=L.filter(c=>c.fit===ag||c.fit==="all"),rest=L.filter(c=>!fits.includes(c)),v=sport==="volleyball",
   card=c=>`<h3 class="dayh">${esc(c.name)}</h3><p class="small" style="margin:-4px 0 8px">${esc(clinicWhen(c))} · ${esc(c.grades)}</p><div class="opts chips">${clinicDates(c).map(d=>{const k=c.id+"|"+d,l=spotsLeft(k),full=l!=null&&l<=0,on=(st.clinics||[]).includes(k);
    return `<button type="button" class="opt" data-tog="clinics" data-val="${k}" aria-pressed="${on}"${full&&!on?" disabled":""}><b>${esc(md(pd(d)))}</b><span>${full?"Full":l!=null?l+" spot"+(l===1?"":"s")+" left":esc(DAYS[c.wd])}</span></button>`}).join("")}</div>`;
-  return ["Pick your clinics",`${v?"Skills Clinics":"Scoring Clinics"} are weekly drop-in sessions${v?"":`, ${money(CLINIC_PRICE)} each time`}, paid at the door. Tap each date you'd like to save a spot for.`,
+  return ["Pick your clinics",`${v?"Skills Clinics are":"Scoring Clinics focus on shot mechanics, ball handling and layups. They are"} weekly drop-in sessions${v?"":`, ${money(CLINIC_PRICE)} each time`}, paid at the door. Tap each date you'd like to save a spot for.`,
   (fits.length?fits.map(card).join(""):`<p class="sub">No clinic is set for ${esc(pl.first)}'s age. See the other clinics below.</p>`)+(rest.length?`<details style="margin-top:18px"${fits.length?"":" open"}><summary class="small" style="cursor:pointer;font-weight:600">Other clinics, if ${esc(pl.first)} plays up or down</summary>${rest.map(card).join("")}</details>`:"")+`<p class="err" id="cerr" hidden>Pick at least one date.</p>`,true]},
  ctype:()=>["Which camps?","Half-day camps, 9:00 am to 1:00 pm, grouped by age and level.",`<div class="opts">${opt("ctype","holiday","Holiday camps",`Winter break, school days off and spring break. ${money(CAMP.day)} a day.`,"",true)}${opt("ctype","summer","Summer camps",`Booked by the week. ${money(CAMP.week)} a week.`,"",true)}</div>`,false],
  cdays:()=>{const its=campItems(),sum=st.ctype==="summer",g={};its.forEach(i=>(g[i.group]=g[i.group]||[]).push(i));
