@@ -164,7 +164,7 @@ function ageGroup(a){a=+a;return a<=7?"5-7":a<=10?"7-10":a<=14?"ms":"hs"}
 const ord=g=>g+(g===1?"st":g===2?"nd":g===3?"rd":"th");
 const program=g=>g<=8?"Redline Prep or Bureau":g===9?"Bureau 8th/9th":"RMA, college-bound";
 
-let st={},pl=null,idx=0,sent=null,sport=null,coachSel=null,jumpShot=false;
+let st={},pl=null,idx=0,sent=null,sport=null,coachSel=null,jumpShot=false,par={};
 const AG=()=>pl?ageGroup(pl.age):"";
 const PATHS={
  private:()=>["menu","ptype"],
@@ -224,7 +224,7 @@ function describe(){
 function ticket(){
  const rows=[];
  if(sport)rows.push(["Sport",SPORTS[sport]]);
- if(pl){rows.push(["Player",pl.first+", age "+pl.age]);rows.push(["Level",pl.level])}
+ if(pl){rows.push(["Player",pl.first+" "+pl.last+", age "+pl.age]);rows.push(["Level",pl.level])}
  if(st.path)rows.push(["Service",P[st.path]]);
  if(st.pcoach)rows.push(["Coach",st.pcoach==="any"?"Any coach":st.pcoach]);
  else if(coachSel&&!st.mcoach)rows.push(["Coach",coachSel]);
@@ -254,9 +254,12 @@ const field=(id,lab,type="text",extra="",v="")=>`<div><label for="${id}">${lab}<
 const STEP={
  start:()=>[`<span class="hero">REDLINE SKILLS ACADEMY</span>`,"Request training in a couple of minutes. Pick a sport, tell us what your player can do, and we'll show what fits.",`<div class="opts">${["basketball","volleyball"].map(k=>`<button type="button" class="opt big" data-sport="${k}" aria-pressed="${sport===k&&coachSel===null}"><b>${SPORTS[k]}</b><span>Redline ${SPORTS[k]} Academy</span></button>`).join("")}<button type="button" class="opt big" id="bycoach" aria-pressed="${coachSel!==null}"><b>Book my Coach</b><span>Pick the coach you love and see what they offer</span></button></div>`,"none"],
  coachpick:()=>["Pick your coach","Tap a coach to see what you can book with them.",["basketball","volleyball"].map(sp=>{const L=COACH_INFO.filter(c=>c.sport===sp);return L.length?`<h3 class="dayh">${SPORTS[sp]}</h3><div class="coaches">${L.map(c=>`<button type="button" class="coach" data-coach="${esc(c.name)}" aria-pressed="${coachSel===c.name}">${/^data:image\/(png|jpe?g|gif|webp);base64,/.test(c.photo||"")?`<img src="${c.photo}" alt="">`:`<span class="av" aria-hidden="true">${esc(isDish(c.name)?"DD":c.name.split(/\s+/).map(w=>w[0]).join("").slice(0,2))}</span>`}<b>${isDish(c.name)?"":"Coach "}${esc(c.name)}</b>${c.skills?`<span>${esc(c.skills)}</span>`:""}</button>`).join("")}</div>`:""}).join(""),"none"],
- player:()=>["About your player","We use this to show the sessions that fit. First name only is fine.",`<form class="form" id="pf" novalidate>
-  ${field("afirst","Player first name","text",'autocomplete="off" maxlength="40"',st.afirst)}${field("age","Player age","number",'min="4" max="19" inputmode="numeric"',st.age)}
+ player:()=>["Player Profile","We use this to show the sessions that fit your player and to confirm with you.",`<form class="form" id="pf" novalidate>
+  ${field("afirst","Player first name","text",'autocomplete="off" maxlength="40"',st.afirst)}${field("alast","Player last name","text",'autocomplete="off" maxlength="40"',st.alast)}
+  ${field("age","Player age","number",'min="4" max="19" inputmode="numeric"',st.age)}<div></div>
   <div class="w"><label for="level">What level are they playing at?</label><select id="level"><option value="">Choose a level</option>${LEVELS.map(l=>`<option value="${l[0]}" ${st.level===l[0]?"selected":""}>${l[0]}: ${l[1]}</option>`).join("")}</select></div>
+  ${field("pfirst","Parent first name","text",'autocomplete="given-name" maxlength="40"',par.pfirst)}${field("plast","Parent last name","text",'autocomplete="family-name" maxlength="40"',par.plast)}
+  ${field("phone","Parent mobile phone","tel",'autocomplete="tel" inputmode="tel" maxlength="20"',par.phone)}${field("email","Parent email","email",'autocomplete="email" maxlength="80"',par.email)}
   <p class="err w" id="ferr" hidden></p></form>`,true],
  menu:()=>{const ag=AG(),young=ag==="5-7"||ag==="7-10";
   if(coachSel){const big=["ms","hs"].includes(AG());return [`What would ${esc(pl.first)} like to do with Coach ${esc(coachSel)}?`,"",`<div class="opts">
@@ -298,9 +301,7 @@ const STEP={
   return [sum?"Pick your weeks":"Pick your days",`Tap every ${sum?"week":"day"} you want, then Continue.`,
   its.length?Object.entries(g).map(([h,is])=>`<h3 class="dayh">${esc(h)}</h3><div class="opts">${is.map(i=>`${(()=>{const l=spotsLeft((sum?"summer":"holiday")+"|"+i.id),on=(st.cdays||[]).includes(i.id),full=l!=null&&l<=0;return `<button type="button" class="opt" data-tog="cdays" data-val="${esc(i.id)}" aria-pressed="${on}"${full&&!on?" disabled":""}><b>${esc(i.label)}</b><span>${esc(i.sub)}</span>${l!=null?`<span>${full?"Full":l+" spots left"}</span>`:""}<span class="price">${money(i.price)}</span></button>`})()}`).join("")}</div>`).join("")+`<p class="err" id="cerr" hidden>Pick at least one ${sum?"week":"day"}.</p>`:`<p class="sub">No dates left to book. Go back and pick another camp.</p>`,its.length>0]},
  contact:()=>{const t=total(),team=isTeam();
-  return ["Where should we reach you?",/drop/.test(st.path)?`${esc(describe())}. We'll save your spot, and you pay at the door.`:`${esc(describe())}. Redline will call or text within one business day to confirm ${team?"the tryout date":"the time and payment"}.`,`<form class="form" id="cf" novalidate>
-  ${field("pfirst","Parent first name","text",'autocomplete="given-name" maxlength="40"',st.pfirst)}${field("plast","Parent last name","text",'autocomplete="family-name" maxlength="40"',st.plast)}
-  ${field("phone","Mobile phone","tel",'autocomplete="tel" inputmode="tel" maxlength="20"',st.phone)}${field("email","Email","email",'autocomplete="email" maxlength="80"',st.email)}
+  return ["Anything else?",/drop/.test(st.path)?`${esc(describe())}. We'll save your spot, and you pay at the door.`:`${esc(describe())}. Redline will call or text within one business day to confirm ${team?"the tryout date":"the time and payment"}.`,`<form class="form" id="cf" novalidate>
   <div class="w"><label for="ref">Did a Redline coach invite you?</label><select id="ref"><option value="">No</option>${coaches().map(c=>`<option ${st.ref===c?"selected":""}>${c}</option>`).join("")}</select></div>
   <div class="w"><label for="msg">Anything we should know? (optional)</label><textarea id="msg" maxlength="600" placeholder="Position, goals, other times that work">${esc(st.msg)}</textarea></div>
   <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" tabindex="-1" autocomplete="off"></div>
@@ -336,7 +337,7 @@ function advance(){const at=idx;setTimeout(()=>{if(idx===at&&!sent)go(1)},150)}
 const CLEAR=["pcoach","sgmode","sgcount","len","season","grade","mmode","mcoach","mlen","ctype","cdays"];
 function clearAfter(k){const S=steps(),i=S.indexOf(k);S.slice(i+1).forEach(x=>{if(CLEAR.includes(x))delete st[x]})}
 function err(msg){const e=$("ferr");e.textContent=msg;e.hidden=false}
-function keepContact(){["pfirst","plast","phone","email","msg"].forEach(x=>{if($(x))st[x]=$(x).value.trim()});if($("ref"))st.ref=$("ref").value}
+function keepContact(){["msg"].forEach(x=>{if($(x))st[x]=$(x).value.trim()});if($("ref"))st.ref=$("ref").value}
 
 $("step").addEventListener("click",async e=>{
  const tg=e.target.closest("[data-tog]");
@@ -356,25 +357,25 @@ $("step").addEventListener("click",async e=>{
   if(c){if(coachSel!==c.name){pl=null;st={}}coachSel=c.name;sport=c.sport;idx=2;render();focusTop()}return}
  if(e.target.closest("#allsvc")){coachSel=null;st={path:null};idx=0;render();focusTop();return}
  if(id==="back"){if(steps()[idx]==="contact")keepContact();
-  if(steps()[idx]==="menu"&&pl){st={...st,afirst:pl.first,age:pl.age,level:pl.level};pl=null;idx=steps().indexOf("player");render();focusTop();return}
+  if(steps()[idx]==="menu"&&pl){st={...st,afirst:pl.first,alast:pl.last,age:pl.age,level:pl.level};pl=null;idx=steps().indexOf("player");render();focusTop();return}
   if(steps()[idx]==="when"&&$("start"))st.start=$("start").value;
   go(-1);return}
  if(id==="next"){const k=steps()[idx];
-  if(k==="player"){const f=$("afirst").value.trim(),a=$("age").value.trim(),l=$("level").value;st.afirst=f;st.age=a;st.level=l;
-   if(!f||!a||!l)return err("Fill in all three to continue.");
+  if(k==="player"){const f=$("afirst").value.trim(),la=$("alast").value.trim(),a=$("age").value.trim(),l=$("level").value;st.afirst=f;st.alast=la;st.age=a;st.level=l;
+   ["pfirst","plast","phone","email"].forEach(x=>par[x]=$(x).value.trim());
+   if(!f||!la||!a||!l||!par.pfirst||!par.plast||!par.phone||!par.email)return err("Fill in every field to continue.");
    if(+a<4||+a>19)return err("Player age should be 4 to 19.");
-   pl={first:f,age:+a,level:l};st={path:null};idx=0;if(jumpShot){jumpShot=false;st={path:"shot"};idx=1}render();focusTop();return}
+   if(par.phone.replace(/\D/g,"").length<10)return err("Check the phone number.");
+   if(!$("email").checkValidity()||!/@.+\./.test(par.email))return err("Check the email address.");
+   pl={first:f,last:la,age:+a,level:l};st={path:null};idx=0;if(jumpShot){jumpShot=false;st={path:"shot"};idx=1}render();focusTop();return}
   if(k==="when"){st.start=$("start").value;st.whenSet=true}
   if(k==="cdays"&&!(st.cdays&&st.cdays.length)){$("cerr").hidden=false;return}
   if(k==="clinic"&&!(st.clinics&&st.clinics.length)){$("cerr").hidden=false;return}
   go(1);return}
  if(id==="send"){keepContact();
-  if(!st.pfirst||!st.plast||!st.phone||!st.email)return err("Add your name, phone and email so we can confirm.");
-  if(st.phone.replace(/\D/g,"").length<10)return err("Check the phone number.");
-  if(!$("email").checkValidity()||!/@.+\./.test(st.email))return err("Check the email address.");
   const t=total(),data={sport:SPORTS[sport],service:P[st.path],details:describe(),price:t?priceText(t)+" "+t[1]:"",players:players(),
-   player:pl.first,age:pl.age,level:pl.level,bestTimes:PATHS[st.path]().includes("when")?whenText():"",
-   coach:st.pcoach&&st.pcoach!=="any"?st.pcoach:st.mcoach&&st.mcoach!=="Any coach"?st.mcoach:coachSel||"",parentFirst:st.pfirst,parentLast:st.plast,phone:st.phone,email:st.email,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview",
+   player:pl.first+" "+pl.last,age:pl.age,level:pl.level,bestTimes:PATHS[st.path]().includes("when")?whenText():"",
+   coach:st.pcoach&&st.pcoach!=="any"?st.pcoach:st.mcoach&&st.mcoach!=="Any coach"?st.mcoach:coachSel||"",parentFirst:par.pfirst,parentLast:par.plast,phone:par.phone,email:par.email,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview",
    slots:/drop/.test(st.path)?(st.clinics||[]):st.path==="camp"?(st.cdays||[]).map(x=>(st.ctype==="summer"?"summer":"holiday")+"|"+x):[]};
   const b=e.target;b.disabled=true;b.textContent="Sending...";
   try{if(ENDPOINT){const res=await (await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)})).json();
