@@ -105,9 +105,10 @@ footer{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px) 90px;font-size:14p
 /* Web address of the Google Sheet script (from Deploy > Web app). Leave "" for preview mode: nothing is sent. */
 const ENDPOINT="";
 /* Coaches. When the Sheet is connected, its Coaches tab replaces this list (names, sport, skills, photos). */
-let COACH_INFO=[{name:"Mike",sport:"basketball"},{name:"Jordan",sport:"basketball"},{name:"Ro",sport:"basketball"},{name:"Aaron",sport:"basketball"},{name:"Jenelle",sport:"volleyball"},{name:"Reid",sport:"volleyball"}];
+let COACH_INFO=[{name:"Aaron Bradford",sport:"basketball"},{name:"Mike Haynes",sport:"basketball"},{name:"Jordan Phillips",sport:"basketball"},{name:"Roman Martinez",sport:"basketball"},{name:"Brandon Rogers",sport:"basketball"},{name:"Dr. Dish",sport:"basketball",skills:"Shooting gun rental"},{name:"Jenelle Jordan",sport:"volleyball"},{name:"Reed Copeland",sport:"volleyball"}];
+const isDish=n=>/^dr\.?\s*dish/i.test(n||"");
 let COACHES=[],VCOACHES=[];
-function setCoaches(list){COACH_INFO=list;COACHES=list.filter(c=>c.sport==="basketball").map(c=>c.name);VCOACHES=list.filter(c=>c.sport==="volleyball").map(c=>c.name)}
+function setCoaches(list){COACH_INFO=list;COACHES=list.filter(c=>c.sport==="basketball"&&!isDish(c.name)).map(c=>c.name);VCOACHES=list.filter(c=>c.sport==="volleyball"&&!isDish(c.name)).map(c=>c.name)}
 setCoaches(COACH_INFO);
 const PRIV=100;                                  /* 1 on 1, per hour */
 const SHOT={solo:35,coach:60};                   /* shooting gun, per 30 minutes */
@@ -163,7 +164,7 @@ function ageGroup(a){a=+a;return a<=7?"5-7":a<=10?"7-10":a<=14?"ms":"hs"}
 const ord=g=>g+(g===1?"st":g===2?"nd":g===3?"rd":"th");
 const program=g=>g<=8?"Redline Prep or Bureau":g===9?"Bureau 8th/9th":"RMA, college-bound";
 
-let st={},pl=null,idx=0,sent=null,sport=null,coachSel=null;
+let st={},pl=null,idx=0,sent=null,sport=null,coachSel=null,jumpShot=false;
 const AG=()=>pl?ageGroup(pl.age):"";
 const PATHS={
  private:()=>["menu","ptype"],
@@ -252,7 +253,7 @@ const off=(title,sub)=>`<div class="opt big" aria-disabled="true"><b>${esc(title
 const field=(id,lab,type="text",extra="",v="")=>`<div><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(v)}" ${extra}></div>`;
 const STEP={
  start:()=>[`<span class="hero">REDLINE SKILLS ACADEMY</span>`,"Request training in a couple of minutes. Pick a sport, tell us what your player can do, and we'll show what fits.",`<div class="opts">${["basketball","volleyball"].map(k=>`<button type="button" class="opt big" data-sport="${k}" aria-pressed="${sport===k&&coachSel===null}"><b>${SPORTS[k]}</b><span>Redline ${SPORTS[k]} Academy</span></button>`).join("")}<button type="button" class="opt big" id="bycoach" aria-pressed="${coachSel!==null}"><b>Book my Coach</b><span>Pick the coach you love and see what they offer</span></button></div>`,"none"],
- coachpick:()=>["Pick your coach","Tap a coach to see what you can book with them.",["basketball","volleyball"].map(sp=>{const L=COACH_INFO.filter(c=>c.sport===sp);return L.length?`<h3 class="dayh">${SPORTS[sp]}</h3><div class="coaches">${L.map(c=>`<button type="button" class="coach" data-coach="${esc(c.name)}" aria-pressed="${coachSel===c.name}">${/^data:image\/(png|jpe?g|gif|webp);base64,/.test(c.photo||"")?`<img src="${c.photo}" alt="">`:`<span class="av" aria-hidden="true">${esc(c.name[0]||"")}</span>`}<b>Coach ${esc(c.name)}</b>${c.skills?`<span>${esc(c.skills)}</span>`:""}</button>`).join("")}</div>`:""}).join(""),"none"],
+ coachpick:()=>["Pick your coach","Tap a coach to see what you can book with them.",["basketball","volleyball"].map(sp=>{const L=COACH_INFO.filter(c=>c.sport===sp);return L.length?`<h3 class="dayh">${SPORTS[sp]}</h3><div class="coaches">${L.map(c=>`<button type="button" class="coach" data-coach="${esc(c.name)}" aria-pressed="${coachSel===c.name}">${/^data:image\/(png|jpe?g|gif|webp);base64,/.test(c.photo||"")?`<img src="${c.photo}" alt="">`:`<span class="av" aria-hidden="true">${esc(isDish(c.name)?"DD":c.name.split(/\s+/).map(w=>w[0]).join("").slice(0,2))}</span>`}<b>${isDish(c.name)?"":"Coach "}${esc(c.name)}</b>${c.skills?`<span>${esc(c.skills)}</span>`:""}</button>`).join("")}</div>`:""}).join(""),"none"],
  player:()=>["About your player","We use this to show the sessions that fit. First name only is fine.",`<form class="form" id="pf" novalidate>
   ${field("afirst","Player first name","text",'autocomplete="off" maxlength="40"',st.afirst)}${field("age","Player age","number",'min="4" max="19" inputmode="numeric"',st.age)}
   <div class="w"><label for="level">What level are they playing at?</label><select id="level"><option value="">Choose a level</option>${LEVELS.map(l=>`<option value="${l[0]}" ${st.level===l[0]?"selected":""}>${l[0]}: ${l[1]}</option>`).join("")}</select></div>
@@ -263,7 +264,7 @@ const STEP={
   ${sport==="basketball"?opt("path","shot","Shooting Gun",`Dr. Dish shooting machine with Coach ${esc(coachSel)}. ${money(SHOT.coach)} per 30 min`,"",true):""}</div>
   <p class="hint"><button type="button" class="btn ghost" id="allsvc">See everything Redline ${SPORTS[sport]} offers</button></p>`,false]}
   if(sport==="volleyball")return [`What does ${esc(pl.first)} want to do?`,`Volleyball for a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player. We confirm the price when we call.`,`<div class="opts">
-  ${privOpt("Coach Jenelle or Coach Reid, 1 on 1 or in a small group")}
+  ${privOpt(`${VCOACHES.map(n=>"Coach "+esc(n.split(" ")[0])).join(" or ")}, 1 on 1 or in a small group`)}
   ${opt("path","vdrop","Skills Clinics","Saturday drop-in clinics for middle and high school. Paid at the door","",true)}
   ${opt("path","vteam","Join a Team","Tryouts every season. No charge to try out","",true)}
   ${opt("path","vcamp","Clinics and camps","Holiday and summer sessions","",true)}</div>`,false];return [`What does ${esc(pl.first)} want to do?`,`Showing what fits a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player.`,`<div class="opts">
@@ -348,9 +349,11 @@ $("step").addEventListener("click",async e=>{
   else if(st[k]!==v)clearAfter(k);
   st[k]=v;render();advance();return}
  const id=e.target.id;
- const sb=e.target.closest("[data-sport]");if(sb){if(sport!==sb.dataset.sport||coachSel!==null){sport=sb.dataset.sport;pl=null;st={}}coachSel=null;idx=1;render();focusTop();return}
+ const sb=e.target.closest("[data-sport]");if(sb){jumpShot=false;if(sport!==sb.dataset.sport||coachSel!==null){sport=sb.dataset.sport;pl=null;st={}}coachSel=null;idx=1;render();focusTop();return}
  if(e.target.closest("#bycoach")){if(coachSel===null){coachSel="";sport=null;pl=null;st={}}idx=1;render();focusTop();return}
- const cb=e.target.closest("[data-coach]");if(cb){const c=COACH_INFO.find(x=>x.name===cb.dataset.coach);if(c){if(coachSel!==c.name){pl=null;st={}}coachSel=c.name;sport=c.sport;idx=2;render();focusTop()}return}
+ const cb=e.target.closest("[data-coach]");if(cb){const c=COACH_INFO.find(x=>x.name===cb.dataset.coach);
+  if(c&&isDish(c.name)){coachSel=null;sport="basketball";pl=null;st={};jumpShot=true;idx=1;render();focusTop();return}
+  if(c){if(coachSel!==c.name){pl=null;st={}}coachSel=c.name;sport=c.sport;idx=2;render();focusTop()}return}
  if(e.target.closest("#allsvc")){coachSel=null;st={path:null};idx=0;render();focusTop();return}
  if(id==="back"){if(steps()[idx]==="contact")keepContact();
   if(steps()[idx]==="menu"&&pl){st={...st,afirst:pl.first,age:pl.age,level:pl.level};pl=null;idx=steps().indexOf("player");render();focusTop();return}
@@ -360,7 +363,7 @@ $("step").addEventListener("click",async e=>{
   if(k==="player"){const f=$("afirst").value.trim(),a=$("age").value.trim(),l=$("level").value;st.afirst=f;st.age=a;st.level=l;
    if(!f||!a||!l)return err("Fill in all three to continue.");
    if(+a<4||+a>19)return err("Player age should be 4 to 19.");
-   pl={first:f,age:+a,level:l};st={path:null};idx=0;render();focusTop();return}
+   pl={first:f,age:+a,level:l};st={path:null};idx=0;if(jumpShot){jumpShot=false;st={path:"shot"};idx=1}render();focusTop();return}
   if(k==="when"){st.start=$("start").value;st.whenSet=true}
   if(k==="cdays"&&!(st.cdays&&st.cdays.length)){$("cerr").hidden=false;return}
   if(k==="clinic"&&!(st.clinics&&st.clinics.length)){$("cerr").hidden=false;return}
