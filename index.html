@@ -307,15 +307,15 @@ const STEP={
   <p class="err w" id="ferr" hidden></p></form>`,true],
  menu:()=>{const ag=AG(),young=ag==="5-7"||ag==="7-10";
   if(coachSel){const big=["ms","hs"].includes(AG());return [`What would ${esc(pl.first)} like to do with Coach ${esc(coachSel)}?`,"",`<div class="opts">
-  ${privOpt(`1 on 1 or join a small group with Coach ${esc(coachSel)}.`)}
+  ${privOpt(`1 on 1 or Small Groups with Coach ${esc(coachSel)}.`)}
   ${sport==="basketball"?opt("path","shot","Shooting Gun",`Dr. Dish shooting machine with Coach ${esc(coachSel)}. ${money(SHOT.coach)} per 30 min.`,"",true):""}</div>
   <p class="hint"><button type="button" class="btn ghost" id="allsvc">See everything Redline ${SPORTS[sport]} offers</button></p>`,false]}
   if(sport==="volleyball")return [`What does ${esc(pl.first)} want to do?`,`Volleyball for a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player. We confirm the price when we call.`,`<div class="opts">
-  ${privOpt(`1 on 1 or join a small group with a dedicated coach.`)}
+  ${privOpt(`1 on 1 or Small Groups with Dedicated Coach.`)}
   ${opt("path","vdrop","Skills Clinics","Saturday drop-in clinics for middle and high school. Paid at the door.","",true)}
   ${opt("path","vteam","Join a Team","Tryouts every season. No charge to try out.","",true)}
   ${opt("path","vcamp","Clinics and camps","Holiday and summer sessions.","",true)}</div>`,false];return [`What does ${esc(pl.first)} want to do?`,`Showing what fits a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player.`,`<div class="opts">
-  ${privOpt(`1 on 1 or join a small group with a dedicated coach.`)}
+  ${privOpt(`1 on 1 or Small Groups with Dedicated Coach.`)}
   ${opt("path","drop","Scorers Clinics",`Weekly Drop-in Skills Clinics. ${money(CLINIC_PRICE)} paid at the door.`,"",true)}
   ${opt("path","team","Join a Team","Tryouts every season. No charge to try out.","",true)}
   ${opt("path","shot","Shooting Gun",young?"Dr. Dish shooting machine, with a coach at this age.":`Dr. Dish shooting machine. ${money(SHOT.solo)} per 30 min, ${money(SHOT.coach)} with a coach.`,"",true)}
