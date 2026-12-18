@@ -122,7 +122,7 @@ const LENS={sgs:[[6,429,"6 weeks"],[8,549,"8 weeks"],[12,799,"12 weeks"],["mo",3
 const CAMP={day:95,week:425};
 /* Holiday camp days, 9 am to 1 pm. Past dates hide themselves. */
 const HOLIDAY=[["Winter break",["2026-12-21","2026-12-22","2026-12-23","2026-12-28","2026-12-29","2026-12-30","2027-01-04"]],["School days off",["2027-01-18","2027-02-15","2027-02-26","2027-04-30"]],["Spring break",["2027-03-29","2027-03-30","2027-03-31","2027-04-01","2027-04-02"]]];
-/* Basketball Scorers Clinics (drop in, paid at the door). fit = age group from the player's age. */
+/* Basketball Scoring Clinics (drop in, paid at the door). fit = age group from the player's age. */
 const CLINIC_PRICE=30;
 const CLINIC_WEEKS=4;                 /* how many weeks ahead parents can pick */
 /* wd: 0 = Sunday ... 6 = Saturday. m: start time in minutes after midnight. Spot caps live in the Sheet's Caps tab. */
@@ -151,7 +151,7 @@ const VLEVELS=[["New Player","Never Played"],["Intermediate","Building Skills an
 const SEASONS=[["Winter","Dec to Feb"],["Spring","Mar to May"],["Summer","Jun to Aug"],["Fall","Sep to Nov"]];
 const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],DAYORDER=[1,2,3,4,5,6,0];
 const WINDOWS=[["am","Morning","Before noon"],["mid","Midday","Noon to 3 pm"],["pm","After school","3 pm and later"]];
-const P={priv:"1 on 1",sg:"Small group",team:"Team tryout",shot:"Shooting gun",camp:"Camp",vpriv:"1 on 1",vsg:"Small group",vteam:"Team tryout",vcamp:"Clinic or camp",drop:"Scorers Clinic",vdrop:"Skills Clinic",private:"Private lessons"};
+const P={priv:"1 on 1",sg:"Small group",team:"Team tryout",shot:"Shooting gun",camp:"Camp",vpriv:"1 on 1",vsg:"Small group",vteam:"Team tryout",vcamp:"Clinic or camp",drop:"Scoring Clinic",vdrop:"Skills Clinic",private:"Private lessons"};
 const NOPRICE=["vpriv","vsg","vteam","vcamp","vdrop"];
 const coaches=()=>sport==="volleyball"?VCOACHES:COACHES;
 const SPORTS={basketball:"Basketball",volleyball:"Volleyball"};
@@ -251,7 +251,7 @@ function describe(){
  if(st.path==="shot")return `Shooting gun, ${st.mlen} min ${st.mmode==="coach"?"with Coach "+(st.slot&&st.slot.coach||st.mcoach):"on your own"}`;
  if(st.path==="camp")return `${st.ctype==="summer"?"Summer":"Holiday"} camp: ${campPick().map(i=>i.label).join("; ")}`;
  if(st.path==="vpriv")return `Volleyball 1 on 1 with ${st.slot&&st.slot.coach?"Coach "+st.slot.coach:st.pcoach==="any"?"any coach":"Coach "+st.pcoach}`;
- if(st.path==="drop")return "Scorers Clinic: "+clinicPick().map(clinicText).join("; ")+" ($"+CLINIC_PRICE+" each, paid at the door)";
+ if(st.path==="drop")return "Scoring Clinic: "+clinicPick().map(clinicText).join("; ")+" ($"+CLINIC_PRICE+" each, paid at the door)";
  if(st.path==="vdrop")return "Volleyball Skills Clinic: "+clinicPick().map(clinicText).join("; ");
  if(st.path&&st.path[0]==="v")return `Volleyball ${P[st.path].toLowerCase()}`;
  return ""}
@@ -317,7 +317,7 @@ const STEP={
   ${opt("path","vteam","Join a Team","Tryouts every season. No charge to try out.","",true)}
   ${opt("path","vcamp","Clinics and camps","Holiday and summer sessions.","",true)}</div>`,false];return [`What does ${esc(pl.first)} want to do?`,`Showing what fits a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player.`,`<div class="opts">
   ${privOpts(false)}
-  ${opt("path","drop","Scorers Clinics",`Weekly Drop-in Skills Clinics. ${money(CLINIC_PRICE)} paid at the door.`,"",true)}
+  ${opt("path","drop","Scoring Clinics",`Weekly Drop-in Skills Clinics. ${money(CLINIC_PRICE)} paid at the door.`,"",true)}
   ${opt("path","team","Join a Team","Tryouts every season. No charge to try out.","",true)}
   ${opt("path","shot","Shooting Gun",young?"Dr. Dish shooting machine, with a coach at this age.":`Dr. Dish shooting machine. ${money(SHOT.solo)} per 30 min, ${money(SHOT.coach)} with a coach.`,"",true)}
   ${ag==="hs"?off("Camps","Camps are for elementary and middle school."):opt("path","camp","Camps",`Holiday and summer camps, 9 am to 1 pm. ${money(CAMP.day)} a day.`,"",true)}</div>`,false]},
@@ -351,7 +351,7 @@ const STEP={
  clinic:()=>{const ag=AG(),L=clinicList(),fits=L.filter(c=>c.fit===ag||c.fit==="all"),rest=L.filter(c=>!fits.includes(c)),v=sport==="volleyball",
   card=c=>`<h3 class="dayh">${esc(c.name)}</h3><p class="small" style="margin:-4px 0 8px">${esc(clinicWhen(c))} · ${esc(c.grades)}</p><div class="opts chips">${clinicDates(c).map(d=>{const k=c.id+"|"+d,l=spotsLeft(k),full=l!=null&&l<=0,on=(st.clinics||[]).includes(k);
    return `<button type="button" class="opt" data-tog="clinics" data-val="${k}" aria-pressed="${on}"${full&&!on?" disabled":""}><b>${esc(md(pd(d)))}</b><span>${full?"Full":l!=null?l+" spot"+(l===1?"":"s")+" left":esc(DAYS[c.wd])}</span></button>`}).join("")}</div>`;
-  return ["Pick your clinics",`${v?"Skills Clinics":"Scorers Clinics"} are weekly drop-in sessions${v?"":`, ${money(CLINIC_PRICE)} each time`}, paid at the door. Tap each date you'd like to save a spot for.`,
+  return ["Pick your clinics",`${v?"Skills Clinics":"Scoring Clinics"} are weekly drop-in sessions${v?"":`, ${money(CLINIC_PRICE)} each time`}, paid at the door. Tap each date you'd like to save a spot for.`,
   (fits.length?fits.map(card).join(""):`<p class="sub">No clinic is set for ${esc(pl.first)}'s age. See the other clinics below.</p>`)+(rest.length?`<details style="margin-top:18px"${fits.length?"":" open"}><summary class="small" style="cursor:pointer;font-weight:600">Other clinics, if ${esc(pl.first)} plays up or down</summary>${rest.map(card).join("")}</details>`:"")+`<p class="err" id="cerr" hidden>Pick at least one date.</p>`,true]},
  ctype:()=>["Which camps?","Half-day camps, 9:00 am to 1:00 pm, grouped by age and level.",`<div class="opts">${opt("ctype","holiday","Holiday camps",`Winter break, school days off and spring break. ${money(CAMP.day)} a day.`,"",true)}${opt("ctype","summer","Summer camps",`Booked by the week. ${money(CAMP.week)} a week.`,"",true)}</div>`,false],
  cdays:()=>{const its=campItems(),sum=st.ctype==="summer",g={};its.forEach(i=>(g[i.group]=g[i.group]||[]).push(i));
@@ -365,7 +365,7 @@ const STEP={
   <p class="err w" id="ferr" hidden></p></form>
   <div class="pay">${team?"No charge to try out.":`${t?esc(priceText(t))+" "+esc(t[1])+". ":""}Nothing is charged on this site. ${st.path==="drop"?"Pay at the door when you come in.":"You pay once Redline confirms."}`}</div>
   <div class="nav"><button type="button" class="btn ghost" id="back">Back</button><button type="button" class="btn" id="send">Send request</button></div>`,"none"]},
- done:()=>[sent.service==="Team tryout"?"Tryout requested":/Clinic$/.test(sent.service)?"You're on the list":"Request sent",/Clinic$/.test(sent.service)?`Thanks, ${esc(sent.parentFirst)}. See you there. ${sent.service==="Scorers Clinic"?"Bring "+money(CLINIC_PRICE)+" per clinic to pay":"Pay"} at the door.`:`Thanks, ${esc(sent.parentFirst)}. Redline will call or text ${esc(sent.phone)} within one business day to confirm.`,`<div class="done"><b>${esc(sent.player)}</b>: ${esc(sent.details)}${sent.bestTimes?`<br><span class="small">When: ${esc(sent.bestTimes)}</span>`:""}</div>${ENDPOINT?"":`<p class="pay">Preview mode: this request was not sent anywhere.</p>`}<div class="nav"><button type="button" class="btn" id="again">Request something else for ${esc(pl.first)}</button><button type="button" class="btn ghost" id="another">Book for another player</button></div>`,"none"]
+ done:()=>[sent.service==="Team tryout"?"Tryout requested":/Clinic$/.test(sent.service)?"You're on the list":"Request sent",/Clinic$/.test(sent.service)?`Thanks, ${esc(sent.parentFirst)}. See you there. ${sent.service==="Scoring Clinic"?"Bring "+money(CLINIC_PRICE)+" per clinic to pay":"Pay"} at the door.`:`Thanks, ${esc(sent.parentFirst)}. Redline will call or text ${esc(sent.phone)} within one business day to confirm.`,`<div class="done"><b>${esc(sent.player)}</b>: ${esc(sent.details)}${sent.bestTimes?`<br><span class="small">When: ${esc(sent.bestTimes)}</span>`:""}</div>${ENDPOINT?"":`<p class="pay">Preview mode: this request was not sent anywhere.</p>`}<div class="nav"><button type="button" class="btn" id="again">Request something else for ${esc(pl.first)}</button><button type="button" class="btn ghost" id="another">Book for another player</button></div>`,"none"]
 };
 
 function closedNote(){const t=iso(tomorrow()),up=CLOSEDDATES.filter(c=>c.date>=t).slice(0,8);return up.length?`<p class="small">Closed: ${up.map(c=>esc(md(pd(c.date)))+(c.reason?" ("+esc(c.reason)+")":"")).join(", ")}.</p>`:""}
