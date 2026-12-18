@@ -72,6 +72,7 @@ textarea{min-height:96px;resize:vertical}
 .pay{font-size:15px;color:var(--mute);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 8px;max-width:620px}
 .done{border-left:5px solid var(--ok);padding:8px 0 8px 16px;margin:6px 0 16px;max-width:620px}
 .small{font-size:14px;color:var(--mute)}
+.booking{margin-top:18px}.link{background:none;border:0;padding:0;font:inherit;color:var(--redink);text-decoration:underline;cursor:pointer}
 .strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 0 6px}
 .strip button{flex:none;scroll-snap-align:start;width:76px;min-height:72px;border-radius:12px;border:2px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px}
 .strip button b{font-family:"Barlow Condensed";font-size:22px;line-height:1}.strip button span{font-size:13px;color:var(--mute)}
@@ -170,7 +171,8 @@ function ageGroup(a){a=+a;return a<=7?"5-7":a<=10?"7-10":a<=14?"ms":"hs"}
 const ord=g=>g+(g===1?"st":g===2?"nd":g===3?"rd":"th");
 const program=g=>g<=8?"Redline Prep or Bureau":g===9?"Bureau 8th/9th":"RMA, college-bound";
 
-let st={},pl=null,idx=0,sent=null,sport=null,coachSel=null,jumpShot=false,par={};
+let st={},pl=null,idx=0,sent=null,sport=null,coachSel=null,jumpShot=false,par={},home=true,known=[];
+const levelOk=()=>!!(pl&&sport&&pl.levels&&pl.levels[sport]);
 const AG=()=>pl?ageGroup(pl.age):"";
 const PATHS={
  private:()=>["menu","ptype"],
@@ -181,7 +183,7 @@ const PATHS={
  shot:()=>st.mmode==="coach"?["menu","mmode","mcoach","mlen","slot","contact"]:["menu","mmode","mlen","slot","contact"],
  camp:()=>["menu","ctype","cdays","contact"],
  vpriv:()=>["menu","ptype","slot","contact"],vsg:()=>["menu","ptype","sgpick","contact"],vteam:()=>["menu","contact"],vcamp:()=>["menu","contact"]};
-const steps=()=>!pl?(coachSel!==null?["start","coachpick","player"]:["start","player"]):st.path?PATHS[st.path]().filter(x=>!(coachSel&&(x==="pcoach"||x==="mcoach"))):["menu"];
+const steps=()=>home||!levelOk()?["start",...(coachSel!==null?["coachpick"]:[]),...(!pl?["who",st.auth==="back"?"back":"player"]:sport?["lvl"]:[])]:st.path?PATHS[st.path]().filter(x=>!(coachSel&&(x==="pcoach"||x==="mcoach"))):["menu"];
 
 /* ---------- open times ---------- */
 /* From the Sheet: COACH_HOURS = {coach: {weekday: [[start,end],...]}} (a coach with no rows is free whenever the court is open),
@@ -288,12 +290,18 @@ const privOpt=sub=>`<button type="button" class="opt big" data-k="path" data-val
 const off=(title,sub)=>`<div class="opt big" aria-disabled="true"><b>${esc(title)}</b><span>${sub}</span></div>`;
 const field=(id,lab,type="text",extra="",v="")=>`<div><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(v)}" ${extra}></div>`;
 const STEP={
- start:()=>[`<span class="hero">REDLINE SKILLS ACADEMY</span>`,"Request training in a couple of minutes. Pick a sport, tell us what your player can do, and we'll show what fits.",`<div class="opts">${["basketball","volleyball"].map(k=>`<button type="button" class="opt big" data-sport="${k}" aria-pressed="${sport===k&&coachSel===null}"><b>${SPORTS[k]}</b><span>Redline ${SPORTS[k]} Academy</span></button>`).join("")}<button type="button" class="opt big" id="bycoach" aria-pressed="${coachSel!==null}"><b>Book my Coach</b><span>Pick the coach you love and see what they offer.</span></button></div>`,"none"],
+ start:()=>[`<span class="hero">REDLINE SKILLS ACADEMY</span>`,"Request training in a couple of minutes. Pick a sport, tell us what your player can do, and we'll show what fits.",`<div class="opts">${["basketball","volleyball"].map(k=>`<button type="button" class="opt big" data-sport="${k}" aria-pressed="${sport===k&&coachSel===null}"><b>${SPORTS[k]}</b><span>Redline ${SPORTS[k]} Academy</span></button>`).join("")}<button type="button" class="opt big" id="bycoach" aria-pressed="${coachSel!==null}"><b>Book my Coach</b><span>Pick the coach you love and see what they offer.</span></button></div>${pl?`<p class="small booking">Booking for ${esc(pl.first)} ${esc(pl.last)}. <button type="button" class="link" id="switchpl">Switch player</button></p>`:""}`,"none"],
  coachpick:()=>["Pick your coach","Tap a coach to see what you can book with them.",["basketball","volleyball"].map(sp=>{const L=COACH_INFO.filter(c=>c.sport===sp);return L.length?`<h3 class="dayh">${SPORTS[sp]}</h3><div class="coaches">${L.map(c=>`<button type="button" class="coach" data-coach="${esc(c.name)}" aria-pressed="${coachSel===c.name}">${/^data:image\/(png|jpe?g|gif|webp);base64,/.test(c.photo||"")?`<img src="${c.photo}" alt="">`:`<span class="av" aria-hidden="true">${esc(isDish(c.name)?"DD":c.name.split(/\s+/).map(w=>w[0]).join("").slice(0,2))}</span>`}<b>${isDish(c.name)?"":"Coach "}${esc(c.name)}</b>${c.skills?`<span>${esc(c.skills)}</span>`:""}</button>`).join("")}</div>`:""}).join(""),"none"],
+ who:()=>["Have you booked with us before?","",`<div class="opts"><button type="button" class="opt big" data-auth="new" aria-pressed="${st.auth==="new"}"><b>First Time</b><span>Build your player's profile. It takes about a minute.</span></button><button type="button" class="opt big" data-auth="back" aria-pressed="${st.auth==="back"}"><b>Back for More</b><span>Just your player's name and your phone number.</span></button></div>`,false],
+ back:()=>["Welcome back","Enter your player's name and the phone number you booked with. We'll fill in the rest.",`<form class="form" id="bf" novalidate>
+  ${field("bfirst","Player first name","text",'autocomplete="off" maxlength="40"',st.bfirst)}${field("blast","Player last name","text",'autocomplete="off" maxlength="40"',st.blast)}
+  ${field("bphone","Parent mobile phone","tel",'autocomplete="tel" inputmode="tel" maxlength="20"',st.bphone||par.phone)}<div></div>
+  <p class="err w" id="ferr" hidden></p></form>`,true],
+ lvl:()=>[`What level is ${esc(pl.first)} playing at in ${SPORTS[sport].toLowerCase()}?`,"We use this to show the sessions that fit.",`<form class="form" novalidate><div class="w">${levelSelect()}</div><p class="err w" id="ferr" hidden></p></form>`,true],
  player:()=>["Player Profile","We use this to show the sessions that fit your player and to confirm with you.",`<form class="form" id="pf" novalidate>
   ${field("afirst","Player first name","text",'autocomplete="off" maxlength="40"',st.afirst)}${field("alast","Player last name","text",'autocomplete="off" maxlength="40"',st.alast)}
   ${field("age","Player age","number",'min="4" max="19" inputmode="numeric"',st.age)}<div></div>
-  <div class="w"><label for="level">What level are they playing at?</label><select id="level"><option value="">Choose a level</option>${(sport==="volleyball"?VLEVELS:LEVELS).map(l=>`<option value="${l[0]}" ${st.level===l[0]?"selected":""}>${sport==="volleyball"?l[0]+" — "+l[1]+".":l[0]+": "+l[1]+"."}</option>`).join("")}</select></div>
+  <div class="w">${levelSelect()}</div>
   ${field("pfirst","Parent first name","text",'autocomplete="given-name" maxlength="40"',par.pfirst)}${field("plast","Parent last name","text",'autocomplete="family-name" maxlength="40"',par.plast)}
   ${field("phone","Parent mobile phone","tel",'autocomplete="tel" inputmode="tel" maxlength="20"',par.phone)}${field("email","Parent email","email",'autocomplete="email" maxlength="80"',par.email)}
   <p class="err w" id="ferr" hidden></p></form>`,true],
@@ -356,7 +364,7 @@ const STEP={
   <p class="err w" id="ferr" hidden></p></form>
   <div class="pay">${team?"No charge to try out.":`${t?esc(priceText(t))+" "+esc(t[1])+". ":""}Nothing is charged on this site. ${st.path==="drop"?"Pay at the door when you come in.":"You pay once Redline confirms."}`}</div>
   <div class="nav"><button type="button" class="btn ghost" id="back">Back</button><button type="button" class="btn" id="send">Send request</button></div>`,"none"]},
- done:()=>[sent.service==="Team tryout"?"Tryout requested":/Clinic$/.test(sent.service)?"You're on the list":"Request sent",/Clinic$/.test(sent.service)?`Thanks, ${esc(sent.parentFirst)}. See you there. ${sent.service==="Scorers Clinic"?"Bring "+money(CLINIC_PRICE)+" per clinic to pay":"Pay"} at the door.`:`Thanks, ${esc(sent.parentFirst)}. Redline will call or text ${esc(sent.phone)} within one business day to confirm.`,`<div class="done"><b>${esc(sent.player)}</b>: ${esc(sent.details)}${sent.bestTimes?`<br><span class="small">When: ${esc(sent.bestTimes)}</span>`:""}</div>${ENDPOINT?"":`<p class="pay">Preview mode: this request was not sent anywhere.</p>`}<div class="nav"><button type="button" class="btn" id="again">Request something else for ${esc(pl.first)}</button></div>`,"none"]
+ done:()=>[sent.service==="Team tryout"?"Tryout requested":/Clinic$/.test(sent.service)?"You're on the list":"Request sent",/Clinic$/.test(sent.service)?`Thanks, ${esc(sent.parentFirst)}. See you there. ${sent.service==="Scorers Clinic"?"Bring "+money(CLINIC_PRICE)+" per clinic to pay":"Pay"} at the door.`:`Thanks, ${esc(sent.parentFirst)}. Redline will call or text ${esc(sent.phone)} within one business day to confirm.`,`<div class="done"><b>${esc(sent.player)}</b>: ${esc(sent.details)}${sent.bestTimes?`<br><span class="small">When: ${esc(sent.bestTimes)}</span>`:""}</div>${ENDPOINT?"":`<p class="pay">Preview mode: this request was not sent anywhere.</p>`}<div class="nav"><button type="button" class="btn" id="again">Request something else for ${esc(pl.first)}</button><button type="button" class="btn ghost" id="another">Book for another player</button></div>`,"none"]
 };
 
 function closedNote(){const t=iso(tomorrow()),up=CLOSEDDATES.filter(c=>c.date>=t).slice(0,8);return up.length?`<p class="small">Closed: ${up.map(c=>esc(md(pd(c.date)))+(c.reason?" ("+esc(c.reason)+")":"")).join(", ")}.</p>`:""}
@@ -371,7 +379,23 @@ if(ENDPOINT)fetch(ENDPOINT+"?hours=1").then(r=>r.json()).then(d=>{useSpots(d);us
  if(Array.isArray(d.closed))CLOSEDDATES=d.closed.filter(c=>c&&/^\d{4}-\d\d-\d\d$/.test(c.date));if(!sent&&["slot","sgpick","clinic","cdays"].includes(steps()[idx]))render()}).catch(()=>{});
 
 /* ---------- render + navigation ---------- */
+function levelSelect(){return `<label for="level">What level are they playing at?</label><select id="level"><option value="">Choose a level</option>${(sport==="volleyball"?VLEVELS:LEVELS).map(l=>`<option value="${l[0]}" ${st.level===l[0]?"selected":""}>${sport==="volleyball"?l[0]+" — "+l[1]+".":l[0]+": "+l[1]+"."}</option>`).join("")}</select>`}
+function leaveHome(){home=false;st={path:null};idx=0;if(jumpShot){jumpShot=false;st={path:"shot"};idx=1}}
+async function lookup(){
+ const f=$("bfirst").value.trim(),la=$("blast").value.trim(),p=$("bphone").value.trim();st.bfirst=f;st.blast=la;st.bphone=p;
+ if(!f||!la||!p)return err("Enter your player's first and last name and your phone number.");
+ const ph=p.replace(/\D/g,"").slice(-10);if(ph.length<10)return err("Check the phone number.");
+ const nm=(f+" "+la).toLowerCase().replace(/\s+/g," "),k=known.find(x=>x.nm===nm&&x.ph===ph);
+ const done=(levels,age,pfirst,extra,nmF,nmL)=>{pl={first:nmF||f,last:nmL||la,age:+age||"",levels:{...levels},returning:true};par={pfirst:pfirst||par.pfirst||"",phone:p,...(extra||{})};st.auth="back";if(levelOk())leaveHome();else idx=steps().indexOf("lvl");render();focusTop()};
+ if(k)return done(k.pl.levels,k.pl.age,k.par.pfirst,{plast:k.par.plast,email:k.par.email},k.pl.first,k.pl.last);
+ if(!ENDPOINT)return err("Preview mode: Back for More only finds players booked earlier in this visit. On the live site it finds anyone who has booked before. Tap Back and choose First Time.");
+ const b=$("next");if(b){b.disabled=true;b.textContent="Looking you up..."}
+ try{const r=await (await fetch(ENDPOINT+"?lookup=1&first="+encodeURIComponent(f)+"&last="+encodeURIComponent(la)+"&phone="+encodeURIComponent(ph))).json();
+  if(r&&r.found)return done(r.levels||{},r.age,r.pfirst);
+  if(b){b.disabled=false;b.textContent="Continue"}err("We couldn't find that player with that phone number. Check the spelling, or tap Back and choose First Time.")}
+ catch(_){if(b){b.disabled=false;b.textContent="Continue"}err("We couldn't look that up. Check your connection, or tap Back and choose First Time.")}}
 function render(){
+ if(pl&&sport&&pl.levels)pl.level=pl.levels[sport]||"";
  if(!sent&&["priv","vpriv"].includes(st.path)&&!st.pcoach)st.pcoach="any";
  if(coachSel&&!sent){if(["priv","vpriv"].includes(st.path))st.pcoach=coachSel;if(st.path==="shot"&&st.mmode==="coach")st.mcoach=coachSel}
  const S=steps(),k=sent?"done":S[idx];
@@ -379,7 +403,7 @@ function render(){
  $("prog").innerHTML=(pl&&!st.path&&!sent?["menu","a","b","c"]:S).map((_,i)=>`<i class="${i<=idx||sent?"on":""}"></i>`).join("");
  $("prog").style.display=k==="start"?"none":"";
  const nextOk=showNext===true||(showNext===false&&st[{sgpick:"sgses"}[k]||k]!=null&&k!=="menu");
- $("step").innerHTML=`<div class="stepcard">${k==="start"?"":`<div class="stepno">${sent?"Done":!pl?"Step 1":"Step "+(idx+2)+(st.path?" of "+(S.length+1):"")}</div>`}<h1 class="q" tabindex="-1">${q}</h1>${sub?`<p class="sub">${sub}</p>`:""}${body}${showNext==="none"?"":`<div class="nav">${idx>0||k==="player"||k==="menu"?`<button type="button" class="btn ghost" id="back">Back</button>`:""}${nextOk?`<button type="button" class="btn" id="next">Continue</button>`:""}</div>`}</div>`;
+ $("step").innerHTML=`<div class="stepcard">${k==="start"?"":`<div class="stepno">${sent?"Done":home?"Step 1":"Step "+(idx+2)+(st.path?" of "+(S.length+1):"")}</div>`}<h1 class="q" tabindex="-1">${q}</h1>${sub?`<p class="sub">${sub}</p>`:""}${body}${showNext==="none"?"":`<div class="nav">${idx>0||k==="player"||k==="menu"?`<button type="button" class="btn ghost" id="back">Back</button>`:""}${nextOk?`<button type="button" class="btn" id="next">Continue</button>`:""}</div>`}</div>`;
  const nm=sport?"REDLINE "+SPORTS[sport].toUpperCase()+" ACADEMY":"REDLINE SKILLS ACADEMY";$("brand").textContent=nm;document.title="Book "+(sport?"Redline "+SPORTS[sport]+" Academy":"Redline Skills Academy");
  ticket()}
 function focusTop(){const h=$("step").querySelector(".q");if(h)h.focus({preventScroll:true});const top=$("step").getBoundingClientRect().top;if(top<0||top>innerHeight*.6)scrollTo({top:0})}
@@ -405,14 +429,16 @@ $("step").addEventListener("click",async e=>{
   else if(st[k]!==v)clearAfter(k);
   st[k]=v;if(k==="sgses")st.callme=false;render();advance();return}
  const id=e.target.id;
- const sb=e.target.closest("[data-sport]");if(sb){jumpShot=false;if(sport!==sb.dataset.sport||coachSel!==null){sport=sb.dataset.sport;pl=null;st={}}coachSel=null;idx=1;render();focusTop();return}
- if(e.target.closest("#bycoach")){if(coachSel===null){coachSel="";sport=null;pl=null;st={}}idx=1;render();focusTop();return}
+ if(e.target.closest("#switchpl")){pl=null;st={};idx=0;render();focusTop();return}
+ const ab=e.target.closest("[data-auth]");if(ab){st.auth=ab.dataset.auth;idx=steps().indexOf("who")+1;render();focusTop();return}
+ const sb=e.target.closest("[data-sport]");if(sb){jumpShot=false;if(sport!==sb.dataset.sport||coachSel!==null){sport=sb.dataset.sport;st={auth:st.auth}}coachSel=null;if(levelOk()){leaveHome()}else idx=1;render();focusTop();return}
+ if(e.target.closest("#bycoach")){if(coachSel===null){coachSel="";st={auth:st.auth}}idx=1;render();focusTop();return}
  const cb=e.target.closest("[data-coach]");if(cb){const c=COACH_INFO.find(x=>x.name===cb.dataset.coach);
-  if(c&&isDish(c.name)){coachSel=null;sport="basketball";pl=null;st={};jumpShot=true;idx=1;render();focusTop();return}
-  if(c){if(coachSel!==c.name){pl=null;st={}}coachSel=c.name;sport=c.sport;idx=2;render();focusTop()}return}
+  if(c&&isDish(c.name)){coachSel=null;sport="basketball";st={auth:st.auth};jumpShot=true;if(levelOk())leaveHome();else idx=1;render();focusTop();return}
+  if(c){if(coachSel!==c.name)st={auth:st.auth};coachSel=c.name;sport=c.sport;if(levelOk())leaveHome();else idx=2;render();focusTop()}return}
  if(e.target.closest("#allsvc")){coachSel=null;st={path:null};idx=0;render();focusTop();return}
  if(id==="back"){if(steps()[idx]==="contact")keepContact();
-  if(steps()[idx]==="menu"&&pl){st={...st,afirst:pl.first,alast:pl.last,age:pl.age,level:pl.level};pl=null;idx=steps().indexOf("player");render();focusTop();return}
+  if(steps()[idx]==="menu"&&pl){home=true;st={};idx=0;render();focusTop();return}
   if(steps()[idx]==="when"&&$("start"))st.start=$("start").value;
   go(-1);return}
  if(id==="next"){const k=steps()[idx];
@@ -422,7 +448,9 @@ $("step").addEventListener("click",async e=>{
    if(+a<4||+a>19)return err("Player age should be 4 to 19.");
    if(par.phone.replace(/\D/g,"").length<10)return err("Check the phone number.");
    if(!$("email").checkValidity()||!/@.+\./.test(par.email))return err("Check the email address.");
-   pl={first:f,last:la,age:+a,level:l};st={path:null};idx=0;if(jumpShot){jumpShot=false;st={path:"shot"};idx=1}render();focusTop();return}
+   pl={first:f,last:la,age:+a,levels:{[sport]:l},returning:false};leaveHome();render();focusTop();return}
+  if(k==="lvl"){const l=$("level").value;if(!l)return err("Choose a level to continue.");pl.levels[sport]=l;leaveHome();render();focusTop();return}
+  if(k==="back"){lookup();return}
   if(k==="when"){st.start=$("start").value;st.whenSet=true}
   if(k==="cdays"&&!(st.cdays&&st.cdays.length)){$("cerr").hidden=false;return}
   if(k==="clinic"&&!(st.clinics&&st.clinics.length)){$("cerr").hidden=false;return}
@@ -430,7 +458,7 @@ $("step").addEventListener("click",async e=>{
  if(id==="send"){keepContact();
   const t=total(),data={sport:SPORTS[sport],service:P[st.path],details:describe(),price:t?priceText(t)+" "+t[1]:"",players:players(),
    player:pl.first+" "+pl.last,age:pl.age,level:pl.level,bestTimes:st.sgses?(()=>{const g=GROUPS.find(x=>x.id===st.sgses);return g?groupText(g):""})():slotText(),
-   coach:st.slot&&st.slot.coach?st.slot.coach:st.pcoach&&st.pcoach!=="any"?st.pcoach:st.mcoach&&st.mcoach!=="Any coach"?st.mcoach:coachSel||"",parentFirst:par.pfirst,parentLast:par.plast,phone:par.phone,email:par.email,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview",
+   coach:st.slot&&st.slot.coach?st.slot.coach:st.pcoach&&st.pcoach!=="any"?st.pcoach:st.mcoach&&st.mcoach!=="Any coach"?st.mcoach:coachSel||"",parentFirst:par.pfirst,parentLast:par.plast,phone:par.phone,email:par.email,returning:!!pl.returning,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview",
    slots:st.slot?st.slot.keys:st.sgses?Array(players()).fill("sg-"+st.sgses+"|1"):/drop/.test(st.path)?(st.clinics||[]):st.path==="camp"?(st.cdays||[]).map(x=>(st.ctype==="summer"?"summer":"holiday")+"|"+x):[]};
   const b=e.target;b.disabled=true;b.textContent="Sending...";
   try{if(ENDPOINT){const res=await (await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)})).json();
@@ -438,10 +466,11 @@ $("step").addEventListener("click",async e=>{
      if(Array.isArray(res.full)&&res.full.length){const f=res.full;if(st.slot&&st.slot.keys.some(k=>f.includes(k)))st.slot=null;if(st.sgses&&f.includes("sg-"+st.sgses+"|1"))delete st.sgses;if(st.clinics)st.clinics=st.clinics.filter(k=>!f.includes(k));if(st.cdays)st.cdays=st.cdays.filter(x=>!f.some(k=>k.endsWith("|"+x)));
       return err("Sorry, "+f.length+(f.length>1?" of your picks just filled up":" of your picks just filled up")+". Go back to pick another date.")}
      return err("We couldn't send that. Please try again.")}}
+   const ph=par.phone.replace(/\D/g,"").slice(-10),nm=(pl.first+" "+pl.last).toLowerCase();known=known.filter(x=>!(x.nm===nm&&x.ph===ph));known.push({nm,ph,pl:JSON.parse(JSON.stringify(pl)),par:{...par}});
    sent=data;render();focusTop()}
   catch(_){b.disabled=false;b.textContent="Send request";err("We couldn't send that. Check your connection and try again.")}
   return}
- if(id==="again"){const keep={};["pfirst","plast","phone","email","ref"].forEach(x=>{if(st[x])keep[x]=st[x]});st={...keep,path:null};sent=null;idx=0;render();focusTop()}
+ if(id==="again"||id==="another"){if(id==="another")pl=null;home=true;sport=null;coachSel=null;jumpShot=false;st={};sent=null;idx=0;render();focusTop()}
 });
 render();
 }
