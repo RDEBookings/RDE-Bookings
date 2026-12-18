@@ -146,6 +146,7 @@ let CLOSEDDATES=[];                                                             
 
 const AGES=[["5-7","Ages 5 to 7","Little 'Gulls"],["7-10","Ages 7 to 10","Elementary"],["ms","Middle school","Grades 6 to 8"],["hs","High school","Grades 9 to 12"]];
 const LEVELS=[["Rookie","New to organized basketball, learning the basics"],["Rotation","Plays on a team, building consistent skills"],["Starter","Starts for a school or club team"],["College Bound","High school players working toward college"]];
+const VLEVELS=[["New Player","Never Played"],["Intermediate","Building Skills and Knowledge"],["Rotation Player","Need to Elevate Game"],["Starter","Varsity or College Bound"]];
 const SEASONS=[["Winter","Dec to Feb"],["Spring","Mar to May"],["Summer","Jun to Aug"],["Fall","Sep to Nov"]];
 const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],DAYORDER=[1,2,3,4,5,6,0];
 const WINDOWS=[["am","Morning","Before noon"],["mid","Midday","Noon to 3 pm"],["pm","After school","3 pm and later"]];
@@ -292,7 +293,7 @@ const STEP={
  player:()=>["Player Profile","We use this to show the sessions that fit your player and to confirm with you.",`<form class="form" id="pf" novalidate>
   ${field("afirst","Player first name","text",'autocomplete="off" maxlength="40"',st.afirst)}${field("alast","Player last name","text",'autocomplete="off" maxlength="40"',st.alast)}
   ${field("age","Player age","number",'min="4" max="19" inputmode="numeric"',st.age)}<div></div>
-  <div class="w"><label for="level">What level are they playing at?</label><select id="level"><option value="">Choose a level</option>${LEVELS.map(l=>`<option value="${l[0]}" ${st.level===l[0]?"selected":""}>${l[0]}: ${l[1]}</option>`).join("")}</select></div>
+  <div class="w"><label for="level">What level are they playing at?</label><select id="level"><option value="">Choose a level</option>${(sport==="volleyball"?VLEVELS:LEVELS).map(l=>`<option value="${l[0]}" ${st.level===l[0]?"selected":""}>${sport==="volleyball"?l[0]+" — "+l[1]+".":l[0]+": "+l[1]+"."}</option>`).join("")}</select></div>
   ${field("pfirst","Parent first name","text",'autocomplete="given-name" maxlength="40"',par.pfirst)}${field("plast","Parent last name","text",'autocomplete="family-name" maxlength="40"',par.plast)}
   ${field("phone","Parent mobile phone","tel",'autocomplete="tel" inputmode="tel" maxlength="20"',par.phone)}${field("email","Parent email","email",'autocomplete="email" maxlength="80"',par.email)}
   <p class="err w" id="ferr" hidden></p></form>`,true],
