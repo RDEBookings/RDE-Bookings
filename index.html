@@ -173,13 +173,13 @@ let st={},pl=null,idx=0,sent=null,sport=null,coachSel=null,jumpShot=false,par={}
 const AG=()=>pl?ageGroup(pl.age):"";
 const PATHS={
  private:()=>["menu","ptype"],
- priv:()=>["menu","ptype","ppack","pcoach","slot","contact"],
+ priv:()=>["menu","ptype","ppack","slot","contact"],
  sg:()=>st.sgmode==="multi"?["menu","ptype","sgmode","sgcount","sgpick","len","contact"]:["menu","ptype","sgmode","sgpick","len","contact"],
  drop:()=>["menu","clinic","contact"],vdrop:()=>["menu","clinic","contact"],
  team:()=>["menu","season","grade","contact"],
  shot:()=>st.mmode==="coach"?["menu","mmode","mcoach","mlen","slot","contact"]:["menu","mmode","mlen","slot","contact"],
  camp:()=>["menu","ctype","cdays","contact"],
- vpriv:()=>["menu","ptype","pcoach","slot","contact"],vsg:()=>["menu","ptype","sgpick","contact"],vteam:()=>["menu","contact"],vcamp:()=>["menu","contact"]};
+ vpriv:()=>["menu","ptype","slot","contact"],vsg:()=>["menu","ptype","sgpick","contact"],vteam:()=>["menu","contact"],vcamp:()=>["menu","contact"]};
 const steps=()=>!pl?(coachSel!==null?["start","coachpick","player"]:["start","player"]):st.path?PATHS[st.path]().filter(x=>!(coachSel&&(x==="pcoach"||x==="mcoach"))):["menu"];
 
 /* ---------- open times ---------- */
@@ -323,7 +323,8 @@ const STEP={
  mlen:()=>{const r=SHOT[st.mmode]||SHOT.solo;return ["How long?","",`<div class="opts">${[[30,"One session."],[60,"Two back-to-back sessions."]].map(([m,s])=>opt("mlen",m,m+" minutes",s,`<span class="price">${money(r*m/30)}</span>`)).join("")}</div>`,false]},
  slot:()=>{const all=openings(),days=all.filter(x=>x.times.length);if(!st.sday||!days.find(x=>x.d===st.sday))st.sday=(days[0]||{}).d;
   const day=days.find(x=>x.d===st.sday),shot=st.path==="shot";
-  return ["Pick a time",`Open times for the next two weeks${["priv","vpriv"].includes(st.path)?(st.pcoach==="any"?" with any coach":" with Coach "+esc(st.pcoach)):""}. Tap one to hold it.${st.ppack>1?" This is your first session. Redline sets the rest with you.":" Redline confirms with you."}`,
+  return ["Pick a time",`Open times for the next two weeks${["priv","vpriv"].includes(st.path)?(st.pcoach==="any"?" with all coaches":" with Coach "+esc(st.pcoach)):""}. Tap one to hold it.${st.ppack>1?" This is your first session. Redline sets the rest with you.":" Redline confirms with you."}`,
+  (["priv","vpriv"].includes(st.path)&&!coachSel?`<div class="opts chips" style="margin-bottom:14px">${["any",...coaches()].map(c=>`<button type="button" class="opt" data-pfilter="${esc(c)}" aria-pressed="${st.pcoach===c}"><b>${c==="any"?"All coaches":esc(c.split(" ")[0])}</b></button>`).join("")}</div>`:"")+
   (days.length?`<div class="strip" role="group" aria-label="Days">${days.map(x=>`<button type="button" data-sday="${x.d}" aria-pressed="${x.d===st.sday}"><span>${x.dt.toLocaleDateString("en-US",{weekday:"short"})}</span><b>${x.dt.getDate()}</b><span>${x.times.length} open</span></button>`).join("")}</div>
   <h3 class="dayh">${esc(dayl(day.dt))}</h3><div class="opts chips">${day.times.map(o=>`<button type="button" class="opt" data-slot="${o.d}|${o.m}" aria-pressed="${!!(st.slot&&st.slot.d===o.d&&st.slot.m===o.m)}"><b>${fmt(o.m)}</b><span>${o.coach&&!shot?"Coach "+esc(o.coach.split(" ")[0]):o.left!=null?o.left+" of "+(Number.isFinite(SPOTS.caps.shot)?SPOTS.caps.shot:SHOTCAP_DEFAULT)+" open":""}</span></button>`).join("")}</div>`
   :`<p class="sub">No open times in the next two weeks.</p>`)+`<div class="nav"><button type="button" class="btn ghost" id="callme">None of these work. Call me!</button></div>`,false]},
@@ -370,6 +371,7 @@ if(ENDPOINT)fetch(ENDPOINT+"?hours=1").then(r=>r.json()).then(d=>{useSpots(d);us
 
 /* ---------- render + navigation ---------- */
 function render(){
+ if(!sent&&["priv","vpriv"].includes(st.path)&&!st.pcoach)st.pcoach="any";
  if(coachSel&&!sent){if(["priv","vpriv"].includes(st.path))st.pcoach=coachSel;if(st.path==="shot"&&st.mmode==="coach")st.mcoach=coachSel}
  const S=steps(),k=sent?"done":S[idx];
  const [q,sub,body,showNext]=STEP[k]();
@@ -388,6 +390,7 @@ function err(msg){const e=$("ferr");e.textContent=msg;e.hidden=false}
 function keepContact(){["msg"].forEach(x=>{if($(x))st[x]=$(x).value.trim()});if($("ref"))st.ref=$("ref").value}
 
 $("step").addEventListener("click",async e=>{
+ const pfb=e.target.closest("[data-pfilter]");if(pfb){st.pcoach=pfb.dataset.pfilter;st.slot=null;st.callme=false;render();return}
  const sdb=e.target.closest("[data-sday]");if(sdb){st.sday=sdb.dataset.sday;render();return}
  const slb=e.target.closest("[data-slot]");if(slb){const [d,m]=slb.dataset.slot.split("|"),o=openings().find(x=>x.d===d)?.times.find(x=>x.m===+m);if(o){st.slot=o;st.callme=false;render();advance()}return}
  if(e.target.id==="callme"){st.slot=null;delete st.sgses;st.callme=true;go(1);return}
