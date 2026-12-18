@@ -72,6 +72,11 @@ textarea{min-height:96px;resize:vertical}
 .pay{font-size:15px;color:var(--mute);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 8px;max-width:620px}
 .done{border-left:5px solid var(--ok);padding:8px 0 8px 16px;margin:6px 0 16px;max-width:620px}
 .small{font-size:14px;color:var(--mute)}
+.coaches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:10px}
+.coach{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 12px;min-height:44px}
+.coach:hover{border-color:var(--mute)}.coach[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.coach img,.coach .av{width:96px;height:96px;border-radius:50%;object-fit:cover;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:"Barlow Condensed";font-size:42px;font-weight:700;margin-bottom:6px}
+.coach b{font-family:"Barlow Condensed";font-size:24px;line-height:1.1}.coach span{color:var(--mute);font-size:14px}
 .hero{display:block;font-family:"Barlow Condensed";font-weight:700;font-size:clamp(44px,11vw,84px);line-height:.92;color:var(--red);margin:4px 0 10px}
 .mbar{display:none}
 footer{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px) 90px;font-size:14px;color:var(--mute)}
@@ -99,8 +104,11 @@ footer{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px) 90px;font-size:14p
 /* ================= SETTINGS: edit these ================= */
 /* Web address of the Google Sheet script (from Deploy > Web app). Leave "" for preview mode: nothing is sent. */
 const ENDPOINT="";
-const COACHES=["Mike","Jordan","Ro","Aaron"];        /* basketball */
-const VCOACHES=["Jenelle","Reid"];                  /* volleyball */
+/* Coaches. When the Sheet is connected, its Coaches tab replaces this list (names, sport, skills, photos). */
+let COACH_INFO=[{name:"Mike",sport:"basketball"},{name:"Jordan",sport:"basketball"},{name:"Ro",sport:"basketball"},{name:"Aaron",sport:"basketball"},{name:"Jenelle",sport:"volleyball"},{name:"Reid",sport:"volleyball"}];
+let COACHES=[],VCOACHES=[];
+function setCoaches(list){COACH_INFO=list;COACHES=list.filter(c=>c.sport==="basketball").map(c=>c.name);VCOACHES=list.filter(c=>c.sport==="volleyball").map(c=>c.name)}
+setCoaches(COACH_INFO);
 const PRIV=100;                                  /* 1 on 1, per hour */
 const SHOT={solo:35,coach:60};                   /* shooting gun, per 30 minutes */
 const LENS={sgs:[[6,429,"6 weeks"],[8,549,"8 weeks"],[12,799,"12 weeks"],["mo",300,"Monthly"]],gull:[[4,99,"4 weeks"],[8,179,"8 weeks"]]};
@@ -155,7 +163,7 @@ function ageGroup(a){a=+a;return a<=7?"5-7":a<=10?"7-10":a<=14?"ms":"hs"}
 const ord=g=>g+(g===1?"st":g===2?"nd":g===3?"rd":"th");
 const program=g=>g<=8?"Redline Prep or Bureau":g===9?"Bureau 8th/9th":"RMA, college-bound";
 
-let st={},pl=null,idx=0,sent=null,sport=null;
+let st={},pl=null,idx=0,sent=null,sport=null,coachSel=null;
 const AG=()=>pl?ageGroup(pl.age):"";
 const PATHS={
  private:()=>["menu","ptype"],
@@ -166,7 +174,7 @@ const PATHS={
  shot:()=>st.mmode==="coach"?["menu","mmode","mcoach","mlen","when","contact"]:["menu","mmode","mlen","when","contact"],
  camp:()=>["menu","ctype","cdays","contact"],
  vpriv:()=>["menu","ptype","pcoach","when","contact"],vsg:()=>["menu","ptype","when","contact"],vteam:()=>["menu","contact"],vcamp:()=>["menu","when","contact"]};
-const steps=()=>!pl?["start","player"]:st.path?PATHS[st.path]():["menu"];
+const steps=()=>!pl?(coachSel!==null?["start","coachpick","player"]:["start","player"]):st.path?PATHS[st.path]().filter(x=>!(coachSel&&(x==="pcoach"||x==="mcoach"))):["menu"];
 
 /* ---------- camps ---------- */
 function summerWeeks(){const out=[],s0=pd(SUMMER_START),t=iso(tomorrow());for(let w=0;w<SUMMER_WEEKS;w++){const mon=new Date(s0);mon.setDate(s0.getDate()+7*w);const ds=[];for(let i=0;i<5;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);if(!CLOSED.includes(iso(d)))ds.push(iso(d))}
@@ -218,6 +226,7 @@ function ticket(){
  if(pl){rows.push(["Player",pl.first+", age "+pl.age]);rows.push(["Level",pl.level])}
  if(st.path)rows.push(["Service",P[st.path]]);
  if(st.pcoach)rows.push(["Coach",st.pcoach==="any"?"Any coach":st.pcoach]);
+ else if(coachSel&&!st.mcoach)rows.push(["Coach",coachSel]);
  if(st.sgmode)rows.push(["Players",st.sgmode==="multi"?(st.sgcount||"2+")+" players":"Free agent"]);
  if(st.len!=null)rows.push(["Length",st.len==="mo"?"Monthly":st.len+" weeks"]);
  if(st.season)rows.push(["Season",st.season]);
@@ -242,12 +251,18 @@ const privOpt=sub=>`<button type="button" class="opt big" data-k="path" data-val
 const off=(title,sub)=>`<div class="opt big" aria-disabled="true"><b>${esc(title)}</b><span>${sub}</span></div>`;
 const field=(id,lab,type="text",extra="",v="")=>`<div><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(v)}" ${extra}></div>`;
 const STEP={
- start:()=>[`<span class="hero">REDLINE SKILLS ACADEMY</span>`,"Request training in a couple of minutes. Pick a sport, tell us what your player can do, and we'll show what fits.",`<div class="opts">${["basketball","volleyball"].map(k=>`<button type="button" class="opt big" data-sport="${k}" aria-pressed="${sport===k}"><b>${SPORTS[k]}</b><span>Redline ${SPORTS[k]} Academy</span></button>`).join("")}</div>`,"none"],
+ start:()=>[`<span class="hero">REDLINE SKILLS ACADEMY</span>`,"Request training in a couple of minutes. Pick a sport, tell us what your player can do, and we'll show what fits.",`<div class="opts">${["basketball","volleyball"].map(k=>`<button type="button" class="opt big" data-sport="${k}" aria-pressed="${sport===k&&coachSel===null}"><b>${SPORTS[k]}</b><span>Redline ${SPORTS[k]} Academy</span></button>`).join("")}<button type="button" class="opt big" id="bycoach" aria-pressed="${coachSel!==null}"><b>Book my Coach</b><span>Pick the coach you love and see what they offer</span></button></div>`,"none"],
+ coachpick:()=>["Pick your coach","Tap a coach to see what you can book with them.",["basketball","volleyball"].map(sp=>{const L=COACH_INFO.filter(c=>c.sport===sp);return L.length?`<h3 class="dayh">${SPORTS[sp]}</h3><div class="coaches">${L.map(c=>`<button type="button" class="coach" data-coach="${esc(c.name)}" aria-pressed="${coachSel===c.name}">${/^data:image\/(png|jpe?g|gif|webp);base64,/.test(c.photo||"")?`<img src="${c.photo}" alt="">`:`<span class="av" aria-hidden="true">${esc(c.name[0]||"")}</span>`}<b>Coach ${esc(c.name)}</b>${c.skills?`<span>${esc(c.skills)}</span>`:""}</button>`).join("")}</div>`:""}).join(""),"none"],
  player:()=>["About your player","We use this to show the sessions that fit. First name only is fine.",`<form class="form" id="pf" novalidate>
   ${field("afirst","Player first name","text",'autocomplete="off" maxlength="40"',st.afirst)}${field("age","Player age","number",'min="4" max="19" inputmode="numeric"',st.age)}
   <div class="w"><label for="level">What level are they playing at?</label><select id="level"><option value="">Choose a level</option>${LEVELS.map(l=>`<option value="${l[0]}" ${st.level===l[0]?"selected":""}>${l[0]}: ${l[1]}</option>`).join("")}</select></div>
   <p class="err w" id="ferr" hidden></p></form>`,true],
- menu:()=>{const ag=AG(),young=ag==="5-7"||ag==="7-10";if(sport==="volleyball")return [`What does ${esc(pl.first)} want to do?`,`Volleyball for a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player. We confirm the price when we call.`,`<div class="opts">
+ menu:()=>{const ag=AG(),young=ag==="5-7"||ag==="7-10";
+  if(coachSel){const big=["ms","hs"].includes(AG());return [`What would ${esc(pl.first)} like to do with Coach ${esc(coachSel)}?`,"",`<div class="opts">
+  ${privOpt(`1 on 1 or a small group with Coach ${esc(coachSel)}`)}
+  ${sport==="basketball"?opt("path","shot","Shooting Gun",`Dr. Dish shooting machine with Coach ${esc(coachSel)}. ${money(SHOT.coach)} per 30 min`,"",true):""}</div>
+  <p class="hint"><button type="button" class="btn ghost" id="allsvc">See everything Redline ${SPORTS[sport]} offers</button></p>`,false]}
+  if(sport==="volleyball")return [`What does ${esc(pl.first)} want to do?`,`Volleyball for a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player. We confirm the price when we call.`,`<div class="opts">
   ${privOpt("Coach Jenelle or Coach Reid, 1 on 1 or in a small group")}
   ${opt("path","vdrop","Skills Clinics","Saturday drop-in clinics for middle and high school. Paid at the door","",true)}
   ${opt("path","vteam","Join a Team","Tryouts every season. No charge to try out","",true)}
@@ -264,7 +279,7 @@ const STEP={
  len:()=>{const L=LENS[AG()==="5-7"?"gull":"sgs"];return ["How long?",players()>1?"Price per player.":"",`<div class="opts">${L.map(l=>opt("len",l[0],l[0]==="mo"?"Monthly":l[0]+" weeks",l[0]==="mo"?"Billed each month":"",`<span class="price">${money(l[1])}${l[0]==="mo"?" / mo":""}</span>`)).join("")}</div>`,false]},
  season:()=>["Which season?","Tryouts run once a season, and there is no charge to try out.",`<div class="opts">${SEASONS.map(s=>opt("season",s[0],s[0]+" season",s[1])).join("")}</div>`,false],
  grade:()=>{const g0=Math.min(12,Math.max(2,pl.age-5));return ["Which grade is the tryout for?",`Suggested from ${esc(pl.first)}'s age. Pick a different one if they play up.`,`<div class="opts">${Array.from({length:11},(_,i)=>i+2).map(g=>opt("grade",g,ord(g)+" grade",program(g),g===g0?`<span class="tag">Suggested</span>`:"")).join("")}</div>`,false]},
- mmode:()=>{const big=["ms","hs"].includes(AG());return ["On your own or with a coach?","30-minute sessions on the Dr. Dish shooting machine.",`<div class="opts">${big?opt("mmode","solo","On your own","The machine rebounds and passes every shot back",`<span class="price">${money(SHOT.solo)} per 30 min</span>`):off("On your own","For middle and high school players only.")}${opt("mmode","coach","With a coach","A coach runs the drills and fixes form",`<span class="price">${money(SHOT.coach)} per 30 min</span>`)}</div>`,false]},
+ mmode:()=>{const big=["ms","hs"].includes(AG());return [coachSel?"Shooting gun with Coach "+esc(coachSel):"On your own or with a coach?","30-minute sessions on the Dr. Dish shooting machine.",`<div class="opts">${coachSel?"":big?opt("mmode","solo","On your own","The machine rebounds and passes every shot back",`<span class="price">${money(SHOT.solo)} per 30 min</span>`):off("On your own","For middle and high school players only.")}${opt("mmode","coach","With a coach","A coach runs the drills and fixes form",`<span class="price">${money(SHOT.coach)} per 30 min</span>`)}</div>`,false]},
  mcoach:()=>["Pick a coach","",`<div class="opts">${opt("mcoach","Any coach","Any coach","")}${COACHES.map(c=>opt("mcoach",c,"Coach "+c,"")).join("")}</div>`,false],
  mlen:()=>{const r=SHOT[st.mmode]||SHOT.solo;return ["How long?","",`<div class="opts">${[[30,"One session"],[60,"Two back-to-back sessions"]].map(([m,s])=>opt("mlen",m,m+" minutes",s,`<span class="price">${money(r*m/30)}</span>`)).join("")}</div>`,false]},
  when:()=>{const t=iso(tomorrow()),j="2027-01-01",mn=t<j?j:t;return ["When works best?","Pick every day and time that could work. We'll find the best fit and confirm with you.",
@@ -296,12 +311,16 @@ const STEP={
 
 function closedNote(){const t=iso(tomorrow()),up=CLOSEDDATES.filter(c=>c.date>=t).slice(0,8);return up.length?`<p class="small">Closed: ${up.map(c=>esc(md(pd(c.date)))+(c.reason?" ("+esc(c.reason)+")":"")).join(", ")}.</p>`:""}
 /* Court hours and closed dates come from the Google Sheet when it is connected. */
+if(ENDPOINT)fetch(ENDPOINT+"?coaches=1").then(r=>r.json()).then(d=>{if(!Array.isArray(d.coaches))return;
+ const L=d.coaches.filter(c=>c&&typeof c.name==="string"&&c.name.trim()&&(c.sport==="basketball"||c.sport==="volleyball")).map(c=>({name:c.name.trim().slice(0,30),sport:c.sport,skills:String(c.skills||"").slice(0,160),photo:typeof c.photo==="string"?c.photo:""}));
+ if(L.length){setCoaches(L);if(!sent&&["coachpick","pcoach","mcoach","contact"].includes(steps()[idx]))render()}}).catch(()=>{});
 function useSpots(d){if(d&&d.caps&&typeof d.caps==="object"&&d.taken&&typeof d.taken==="object")SPOTS={caps:d.caps,taken:d.taken}}
 if(ENDPOINT)fetch(ENDPOINT+"?hours=1").then(r=>r.json()).then(d=>{useSpots(d);if(Array.isArray(d.hours)&&d.hours.length===7){HOURS=d.hours.map(h=>Array.isArray(h)&&h.length===2&&h.every(Number.isFinite)?h:null);if(st.days)st.days=st.days.filter(x=>HOURS[+x])}
  if(Array.isArray(d.closed))CLOSEDDATES=d.closed.filter(c=>c&&/^\d{4}-\d\d-\d\d$/.test(c.date));if(!sent&&["when","clinic","cdays"].includes(steps()[idx]))render()}).catch(()=>{});
 
 /* ---------- render + navigation ---------- */
 function render(){
+ if(coachSel&&!sent){if(["priv","vpriv"].includes(st.path))st.pcoach=coachSel;if(st.path==="shot"&&st.mmode==="coach")st.mcoach=coachSel}
  const S=steps(),k=sent?"done":S[idx];
  const [q,sub,body,showNext]=STEP[k]();
  $("prog").innerHTML=(pl&&!st.path&&!sent?["menu","a","b","c"]:S).map((_,i)=>`<i class="${i<=idx||sent?"on":""}"></i>`).join("");
@@ -329,9 +348,12 @@ $("step").addEventListener("click",async e=>{
   else if(st[k]!==v)clearAfter(k);
   st[k]=v;render();advance();return}
  const id=e.target.id;
- const sb=e.target.closest("[data-sport]");if(sb){if(sport!==sb.dataset.sport){sport=sb.dataset.sport;pl=null;st={}}idx=1;render();focusTop();return}
+ const sb=e.target.closest("[data-sport]");if(sb){if(sport!==sb.dataset.sport||coachSel!==null){sport=sb.dataset.sport;pl=null;st={}}coachSel=null;idx=1;render();focusTop();return}
+ if(e.target.closest("#bycoach")){if(coachSel===null){coachSel="";sport=null;pl=null;st={}}idx=1;render();focusTop();return}
+ const cb=e.target.closest("[data-coach]");if(cb){const c=COACH_INFO.find(x=>x.name===cb.dataset.coach);if(c){if(coachSel!==c.name){pl=null;st={}}coachSel=c.name;sport=c.sport;idx=2;render();focusTop()}return}
+ if(e.target.closest("#allsvc")){coachSel=null;st={path:null};idx=0;render();focusTop();return}
  if(id==="back"){if(steps()[idx]==="contact")keepContact();
-  if(steps()[idx]==="menu"&&pl){st={...st,afirst:pl.first,age:pl.age,level:pl.level};pl=null;idx=1;render();focusTop();return}
+  if(steps()[idx]==="menu"&&pl){st={...st,afirst:pl.first,age:pl.age,level:pl.level};pl=null;idx=steps().indexOf("player");render();focusTop();return}
   if(steps()[idx]==="when"&&$("start"))st.start=$("start").value;
   go(-1);return}
  if(id==="next"){const k=steps()[idx];
@@ -349,7 +371,7 @@ $("step").addEventListener("click",async e=>{
   if(!$("email").checkValidity()||!/@.+\./.test(st.email))return err("Check the email address.");
   const t=total(),data={sport:SPORTS[sport],service:P[st.path],details:describe(),price:t?priceText(t)+" "+t[1]:"",players:players(),
    player:pl.first,age:pl.age,level:pl.level,bestTimes:PATHS[st.path]().includes("when")?whenText():"",
-   coach:st.pcoach&&st.pcoach!=="any"?st.pcoach:st.mcoach&&st.mcoach!=="Any coach"?st.mcoach:"",parentFirst:st.pfirst,parentLast:st.plast,phone:st.phone,email:st.email,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview",
+   coach:st.pcoach&&st.pcoach!=="any"?st.pcoach:st.mcoach&&st.mcoach!=="Any coach"?st.mcoach:coachSel||"",parentFirst:st.pfirst,parentLast:st.plast,phone:st.phone,email:st.email,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview",
    slots:/drop/.test(st.path)?(st.clinics||[]):st.path==="camp"?(st.cdays||[]).map(x=>(st.ctype==="summer"?"summer":"holiday")+"|"+x):[]};
   const b=e.target;b.disabled=true;b.textContent="Sending...";
   try{if(ENDPOINT){const res=await (await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)})).json();
