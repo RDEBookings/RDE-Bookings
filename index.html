@@ -186,7 +186,7 @@ const PATHS={
 const steps=()=>home||!levelOk()?["start",...(coachSel!==null?["coachpick"]:[]),...(!pl?["who",st.auth==="back"?"back":"player"]:sport?["lvl"]:[])]:st.path?PATHS[st.path]().filter(x=>!(coachSel&&(x==="pcoach"||x==="mcoach"))):["menu"];
 
 /* ---------- open times ---------- */
-/* From the Sheet: COACH_HOURS = {coach: {weekday: [[start,end],...]}} (a coach with no rows is free whenever the court is open),
+/* From the Sheet: COACH_HOURS = {coach: {weekday: [[start,end],...]}} (a coach with no rows has no open times; names match in full or by first name),
    GROUPS = small groups with their spots. Held times come from SPOTS.taken. */
 let COACH_HOURS={},GROUPS=[];
 const SLOT_DAYS=14,SHOTCAP_DEFAULT=3;
@@ -195,7 +195,8 @@ const p4=m=>String(m).padStart(4,"0");
 const coachKey=(c,d,m)=>"c-"+slug(c)+"|"+d+"-"+p4(m);
 const shotKey=(d,m)=>"shot|"+d+"-"+p4(m);
 const used=k=>SPOTS.taken[k]||0;
-function coachWin(c,wd){const ct=HOURS[wd];if(!ct)return [];const ch=COACH_HOURS[c];if(!ch)return [ct];return (ch[wd]||[]).map(([a,b])=>[Math.max(a,ct[0]),Math.min(b,ct[1])]).filter(([a,b])=>a<b)}
+function coachHrs(c){if(COACH_HOURS[c])return COACH_HOURS[c];const lc=c.toLowerCase(),first=lc.split(/\s+/)[0],k=Object.keys(COACH_HOURS).find(k=>{const x=k.trim().toLowerCase();return x===lc||x===first});return k?COACH_HOURS[k]:null}
+function coachWin(c,wd){const ct=HOURS[wd];if(!ct)return [];const ch=coachHrs(c);if(!ch)return [];return (ch[wd]||[]).map(([a,b])=>[Math.max(a,ct[0]),Math.min(b,ct[1])]).filter(([a,b])=>a<b)}
 const inWin=(w,m,len)=>w.some(([a,b])=>m>=a&&m+len<=b);
 function slotDates(){const t=tomorrow(),j=new Date(2027,0,1),d=new Date(t<j?j:t),shut=CLOSEDDATES.map(x=>x.date),out=[];for(let i=0;i<SLOT_DAYS;i++){if(!shut.includes(iso(d)))out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
 function openings(){const out=[],priv=["priv","vpriv"].includes(st.path),len=priv?60:(st.mlen||30),list=coaches(),
