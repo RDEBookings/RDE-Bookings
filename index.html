@@ -73,10 +73,15 @@ textarea{min-height:96px;resize:vertical}
 .done{border-left:5px solid var(--ok);padding:8px 0 8px 16px;margin:6px 0 16px;max-width:620px}
 .small{font-size:14px;color:var(--mute)}
 .booking{margin-top:18px}.link{background:none;border:0;padding:0;font:inherit;color:var(--redink);text-decoration:underline;cursor:pointer}
-.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 0 6px}
-.strip button{flex:none;scroll-snap-align:start;width:76px;min-height:72px;border-radius:12px;border:2px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px}
-.strip button b{font-family:"Barlow Condensed";font-size:22px;line-height:1}.strip button span{font-size:13px;color:var(--mute)}
-.strip button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:620px;margin:0 0 6px}
+.cal i{font-style:normal;font-size:13px;font-weight:600;color:var(--mute);text-align:center}
+.cal button,.cal div{min-height:58px;border-radius:10px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0}
+.cal button{border-color:var(--line);background:var(--card)}.cal button:hover{border-color:var(--mute)}
+.cal div{color:var(--mute)}
+.cal b{font-family:"Barlow Condensed";font-size:22px;line-height:1;white-space:nowrap}.cal div b{font-weight:600;opacity:.6}.cal span{font-size:12px;color:var(--mute);white-space:nowrap}
+.cal button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+#slottimes{scroll-margin-bottom:200px}
+@media(max-width:600px){.cal{gap:4px}.cal button,.cal div{min-height:52px}.cal b{font-size:19px}.cal span{font-size:11px}}
 .coaches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:10px}
 .coach{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 12px;min-height:44px}
 .coach:hover{border-color:var(--mute)}.coach[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
@@ -189,7 +194,7 @@ const steps=()=>home||!levelOk()?["start",...(coachSel!==null?["coachpick"]:[]),
 /* From the Sheet: COACH_HOURS = {coach: {weekday: [[start,end],...]}} (a coach with no rows has no open times; names match in full or by first name),
    GROUPS = small groups with their spots. Held times come from SPOTS.taken. */
 let COACH_HOURS={},GROUPS=[];
-const SLOT_DAYS=14,SHOTCAP_DEFAULT=3;
+const SLOT_MONTHS=1,SHOTCAP_DEFAULT=3;
 const slug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const p4=m=>String(m).padStart(4,"0");
 const coachKey=(c,d,m)=>"c-"+slug(c)+"|"+d+"-"+p4(m);
@@ -198,12 +203,23 @@ const used=k=>SPOTS.taken[k]||0;
 function coachHrs(c){if(COACH_HOURS[c])return COACH_HOURS[c];const lc=c.toLowerCase(),first=lc.split(/\s+/)[0],k=Object.keys(COACH_HOURS).find(k=>{const x=k.trim().toLowerCase();return x===lc||x===first});return k?COACH_HOURS[k]:null}
 function coachWin(c,wd){const ct=HOURS[wd];if(!ct)return [];const ch=coachHrs(c);if(!ch)return [];return (ch[wd]||[]).map(([a,b])=>[Math.max(a,ct[0]),Math.min(b,ct[1])]).filter(([a,b])=>a<b)}
 const inWin=(w,m,len)=>w.some(([a,b])=>m>=a&&m+len<=b);
-function slotDates(){const t=tomorrow(),j=new Date(2027,0,1),d=new Date(t<j?j:t),shut=CLOSEDDATES.map(x=>x.date),out=[];for(let i=0;i<SLOT_DAYS;i++){if(!shut.includes(iso(d)))out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
-function openings(){const out=[],priv=["priv","vpriv"].includes(st.path),len=priv?60:(st.mlen||30),list=coaches(),
+/* First open day, and the day the window ends (not included): SLOT_MONTHS full months later. */
+function slotRange(){const t=tomorrow(),j=new Date(2027,0,1),a=t<j?j:t;return [a,new Date(a.getFullYear(),a.getMonth()+SLOT_MONTHS,a.getDate())]}
+function slotDates(){const [a,z]=slotRange(),shut=CLOSEDDATES.map(x=>x.date),out=[];for(const d=new Date(a);d<z;d.setDate(d.getDate()+1))if(!shut.includes(iso(d)))out.push(new Date(d));return out}
+/* Month calendar: days with open times are buttons, the rest are plain. */
+function calendar(days){const [a,z]=slotRange(),by=Object.fromEntries(days.map(x=>[x.d,x.times.length]));let h=DAYS.map(d=>`<i aria-hidden="true">${d}</i>`).join("");
+ for(let i=0;i<a.getDay();i++)h+="<div></div>";
+ for(const d=new Date(a);d<z;d.setDate(d.getDate()+1)){const k=iso(d),n=by[k],first=+d===+a||d.getDate()===1,num=`<b>${first?d.toLocaleDateString("en-US",{month:"short"})+" ":""}${d.getDate()}</b>`;
+  h+=n?`<button type="button" data-sday="${k}" aria-pressed="${k===st.sday}" aria-label="${dayl(d)}, ${n} open">${num}<span>${n} open</span></button>`:`<div>${num}</div>`}
+ return `<div class="cal" role="group" aria-label="Days">${h}</div>`}
+/* Shooting gun without a coach: weekday -> times it can be booked (minutes after midnight), inside court hours. Days not listed use all court hours. */
+const SOLO_WD=[[360,540],[780,960]],SOLO_HOURS={1:SOLO_WD,2:SOLO_WD,3:SOLO_WD,4:SOLO_WD,5:SOLO_WD};   /* Mon to Fri, 6 to 9 am and 1 to 4 pm */
+function openings(){const out=[],priv=["priv","vpriv"].includes(st.path),len=priv?60:(st.mlen||30),solo=!priv&&st.mmode!=="coach",list=coaches(),
   want=priv?(st.pcoach==="any"?list:[st.pcoach]):st.mmode==="coach"?(st.mcoach&&st.mcoach!=="Any coach"?[st.mcoach]:COACHES):null,
   scap=Number.isFinite(SPOTS.caps.shot)?SPOTS.caps.shot:SHOTCAP_DEFAULT;
  for(const dt of slotDates()){const d=iso(dt),wd=dt.getDay(),ct=HOURS[wd],times=[];if(!ct){out.push({d,dt,times});continue}
   for(let m=ct[0];m+len<=ct[1];m+=30){const ms=[];for(let x=m;x<m+len;x+=30)ms.push(x);
+   if(solo&&SOLO_HOURS[wd]&&!inWin(SOLO_HOURS[wd],m,len))continue;
    if(!priv&&!ms.every(x=>used(shotKey(d,x))<scap))continue;
    let coach="",keys=priv?[]:ms.map(x=>shotKey(d,x));
    if(want){coach=want.find(c=>inWin(coachWin(c,wd),m,len)&&ms.every(x=>used(coachKey(c,d,x))<1));if(!coach)continue;keys=keys.concat(ms.map(x=>coachKey(coach,d,x)))}
@@ -334,11 +350,11 @@ const STEP={
  mlen:()=>{const r=SHOT[st.mmode]||SHOT.solo;return ["How long?","",`<div class="opts">${[[30,"One session."],[60,"Two back-to-back sessions."]].map(([m,s])=>opt("mlen",m,m+" minutes",s,`<span class="price">${money(r*m/30)}</span>`)).join("")}</div>`,false]},
  slot:()=>{const all=openings(),days=all.filter(x=>x.times.length);if(!st.sday||!days.find(x=>x.d===st.sday))st.sday=(days[0]||{}).d;
   const day=days.find(x=>x.d===st.sday),shot=st.path==="shot";
-  return ["Pick a time",`Open times for the next two weeks${["priv","vpriv"].includes(st.path)?(st.pcoach==="any"?" with all coaches":" with Coach "+esc(st.pcoach)):""}. Tap one to hold it.${st.ppack>1?" This is your first session. Redline sets the rest with you.":" Redline confirms with you."}`,
+  return ["Pick a time",`Open times for the next month${["priv","vpriv"].includes(st.path)?(st.pcoach==="any"?" with all coaches":" with Coach "+esc(st.pcoach)):""}. Tap one to hold it.${st.ppack>1?" This is your first session. Redline sets the rest with you.":" Redline confirms with you."}`,
   (["priv","vpriv"].includes(st.path)&&!coachSel?`<div class="opts chips" style="margin-bottom:14px">${["any",...coaches()].map(c=>`<button type="button" class="opt" data-pfilter="${esc(c)}" aria-pressed="${st.pcoach===c}"><b>${c==="any"?"All coaches":esc(c.split(" ")[0])}</b></button>`).join("")}</div>`:"")+
-  (days.length?`<div class="strip" role="group" aria-label="Days">${days.map(x=>`<button type="button" data-sday="${x.d}" aria-pressed="${x.d===st.sday}"><span>${x.dt.toLocaleDateString("en-US",{weekday:"short"})}</span><b>${x.dt.getDate()}</b><span>${x.times.length} open</span></button>`).join("")}</div>
-  <h3 class="dayh">${esc(dayl(day.dt))}</h3><div class="opts chips">${day.times.map(o=>`<button type="button" class="opt" data-slot="${o.d}|${o.m}" aria-pressed="${!!(st.slot&&st.slot.d===o.d&&st.slot.m===o.m)}"><b>${fmt(o.m)}</b><span>${o.coach&&!shot?"Coach "+esc(o.coach.split(" ")[0]):o.left!=null?o.left+" of "+(Number.isFinite(SPOTS.caps.shot)?SPOTS.caps.shot:SHOTCAP_DEFAULT)+" open":""}</span></button>`).join("")}</div>`
-  :`<p class="sub">No open times in the next two weeks.</p>`)+`<div class="nav"><button type="button" class="btn ghost" id="callme">None of these work. Call me!</button></div>`,false]},
+  (days.length?`${calendar(days)}
+  <h3 class="dayh" id="slottimes">${esc(dayl(day.dt))}</h3><div class="opts chips">${day.times.map(o=>`<button type="button" class="opt" data-slot="${o.d}|${o.m}" aria-pressed="${!!(st.slot&&st.slot.d===o.d&&st.slot.m===o.m)}"><b>${fmt(o.m)}</b><span>${o.coach&&!shot?"Coach "+esc(o.coach.split(" ")[0]):o.left!=null?o.left+" of "+(Number.isFinite(SPOTS.caps.shot)?SPOTS.caps.shot:SHOTCAP_DEFAULT)+" open":""}</span></button>`).join("")}</div>`
+  :`<p class="sub">No open times in the next month.</p>`)+`<div class="nav"><button type="button" class="btn ghost" id="callme">None of these work. Call me!</button></div>`,false]},
  ppack:()=>["How many sessions?","Each session is one hour, 1 on 1 with a coach.",`<div class="opts">${PACKS.map(([n,p])=>opt("ppack",n,n===1?"1 session":n+" sessions",n>1?`$${(p/n).toFixed(2)} a session.`:"",`<span class="price">${money(p)}</span>`)).join("")}</div>`,false],
  sgpick:()=>{const gs=groupFits(),need=players();
   return ["Pick a group",`${esc(label(AGES,AG()))} · ${esc(pl.level)} groups with room for ${need} player${need>1?"s":""}.`,
@@ -418,7 +434,7 @@ function keepContact(){["msg"].forEach(x=>{if($(x))st[x]=$(x).value.trim()});if(
 
 $("step").addEventListener("click",async e=>{
  const pfb=e.target.closest("[data-pfilter]");if(pfb){st.pcoach=pfb.dataset.pfilter;st.slot=null;st.callme=false;render();return}
- const sdb=e.target.closest("[data-sday]");if(sdb){st.sday=sdb.dataset.sday;render();return}
+ const sdb=e.target.closest("[data-sday]");if(sdb){st.sday=sdb.dataset.sday;render();const b=document.querySelector(`[data-sday="${st.sday}"]`);if(b)b.focus({preventScroll:true});const h=$("slottimes");if(h)h.scrollIntoView({block:"nearest"});return}
  const slb=e.target.closest("[data-slot]");if(slb){const [d,m]=slb.dataset.slot.split("|"),o=openings().find(x=>x.d===d)?.times.find(x=>x.m===+m);if(o){st.slot=o;st.callme=false;render();advance()}return}
  if(e.target.id==="callme"){st.slot=null;delete st.sgses;st.callme=true;go(1);return}
  const tg=e.target.closest("[data-tog]");
