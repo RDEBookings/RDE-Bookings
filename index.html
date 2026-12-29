@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book Redline Skills Academy</title>
-<meta name="claude:search" content="A step-by-step booking request page for a youth basketball and volleyball training academy. A parent picks a sport, enters their player's age and skill level, picks a service such as 1 on 1, small group, team tryout, shooting machine or camps, chooses preferred days and times, and sends a request. Red and white sports styling with a live request summary and price.">
+<meta name="claude:search" content="A step-by-step booking request page for a youth basketball and volleyball training academy. A parent picks a sport, enters their player's age and skill level, picks a service such as 1 on 1, small group, team tryout or shooting machine, chooses preferred days and times, and sends a request. Red and white sports styling with a live request summary and price.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23d7192a'/%3E%3C/svg%3E">
-<meta name="description" content="Request basketball and volleyball training at Redline Skills Academy, Denver East: 1 on 1s, small groups, team tryouts, the shooting gun and camps.">
+<meta name="description" content="Request basketball and volleyball training at Redline Skills Academy, Denver East: 1 on 1s, small groups, team tryouts and the shooting gun.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -124,6 +124,8 @@ const PRIV=100;                                  /* 1 on 1, one session (1 hour)
 const PACKS=[[1,100],[4,385],[8,750]];              /* basketball 1 on 1 packages: sessions, price */
 const SHOT={solo:35,coach:60};                   /* shooting gun, per 30 minutes */
 const LENS={sgs:[[6,429,"6 weeks"],[8,549,"8 weeks"],[12,799,"12 weeks"],["mo",300,"Monthly"]],gull:[[4,99,"4 weeks"],[8,179,"8 weeks"]]};
+/* Basketball camps are hidden until they are agreed (Aaron, Dec 29). Set to true to show them again. */
+const SHOW_CAMPS=false;
 const CAMP={day:95,week:425};
 /* Holiday camp days, 9 am to 1 pm. Past dates hide themselves. */
 const HOLIDAY=[["Winter break",["2026-12-21","2026-12-22","2026-12-23","2026-12-28","2026-12-29","2026-12-30","2027-01-04"]],["School days off",["2027-01-18","2027-02-15","2027-02-26","2027-04-30"]],["Spring break",["2027-03-29","2027-03-30","2027-03-31","2027-04-01","2027-04-02"]]];
@@ -233,7 +235,7 @@ const groupText=g=>g.name+", "+g.days+" at "+fmt(g.time)+(g.coach?" with Coach "
 /* ---------- camps ---------- */
 function summerWeeks(){const out=[],s0=pd(SUMMER_START),t=iso(tomorrow());for(let w=0;w<SUMMER_WEEKS;w++){const mon=new Date(s0);mon.setDate(s0.getDate()+7*w);const ds=[];for(let i=0;i<5;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);if(!CLOSED.includes(iso(d)))ds.push(iso(d))}
  const fri=new Date(mon);fri.setDate(mon.getDate()+4);if(iso(mon)<t)continue;out.push({id:iso(mon),label:"Week of "+md(mon),sub:md(mon)+" to "+md(fri)+(ds.length<5?", 4 days":""),price:Math.min(CAMP.week,ds.length*CAMP.day),days:ds.length,group:"Summer camp, 9 am to 1 pm"})}return out}
-function campItems(){const t=iso(tomorrow());if(st.ctype==="summer")return summerWeeks();
+function campItems(){if(!SHOW_CAMPS)return [];const t=iso(tomorrow());if(st.ctype==="summer")return summerWeeks();
  return HOLIDAY.flatMap(([g,ds])=>ds.filter(x=>x>=t).map(x=>({id:x,label:dayl(pd(x)),sub:"9:00 am to 1:00 pm",price:CAMP.day,days:1,group:g})))}
 const clinicList=()=>sport==="volleyball"?VCLINICS:CLINICS;
 const DAYFULL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -337,7 +339,7 @@ const STEP={
   ${opt("path","drop","Scoring Clinics",`Weekly Drop-in Skills Clinics. Focus: Shot Mechanics, Ball Handling, Layups. ${money(CLINIC_PRICE)} paid at the door.`,"",true)}
   ${opt("path","team","Join a Team","Tryouts every season. No charge to try out.","",true)}
   ${opt("path","shot","Shooting Gun",young?"Dr. Dish shooting machine, with a coach at this age.":`Dr. Dish shooting machine. ${money(SHOT.solo)} per 30 min, ${money(SHOT.coach)} with a coach.`,"",true)}
-  ${ag==="hs"?off("Camps","Camps are for elementary and middle school."):opt("path","camp","Camps",`Holiday and summer camps, 9 am to 1 pm. ${money(CAMP.day)} a day.`,"",true)}</div>`,false]},
+  ${!SHOW_CAMPS?"":ag==="hs"?off("Camps","Camps are for elementary and middle school."):opt("path","camp","Camps",`Holiday and summer camps, 9 am to 1 pm. ${money(CAMP.day)} a day.`,"",true)}</div>`,false]},
  ptype:()=>{const v=sport==="volleyball",ag=AG();return ["1 on 1 or small group?","",`<div class="opts">${opt("ptype",v?"vpriv":"priv","1 on 1",`Just ${esc(pl.first)} and a dedicated coach.`,"",true)}${opt("ptype",v?"vsg":"sg","Join a Small Group","Train with players at the same age and level, with a dedicated coach.","",true)}</div>`,false]},
  pcoach:()=>["Who do you want to train with?",sport==="volleyball"?"":"1-hour sessions on the privates half court.",`<div class="opts">${opt("pcoach","any","Any coach","The first coach who has an open time.","",true)}</div><h3 class="dayh">Or pick a coach</h3><div class="opts">${coaches().map(c=>opt("pcoach",c,"Coach "+c,"")).join("")}</div>`,false],
  sgmode:()=>["Who's playing?","",`<div class="opts">${opt("sgmode","free","Just "+esc(pl.first),"We place them in a group that fits their age and level.","",true)}${opt("sgmode","multi","With teammates","2 to 6 players train together.","",true)}</div>`,false],
