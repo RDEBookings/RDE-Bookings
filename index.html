@@ -230,6 +230,21 @@ function openings(){const out=[],priv=["priv","vpriv"].includes(st.path),len=pri
  return out}
 function slotText(){return st.slot?dayl(pd(st.slot.d))+", "+fmt(st.slot.m)+(st.slot.coach?" with Coach "+st.slot.coach:""):st.callme?"No time picked yet. Please call me.":""}
 function groupFits(){return GROUPS.filter(g=>g.sport===sport&&(g.ag==="all"||g.ag===AG())&&(g.levels==="all"||g.levels.includes(pl.level))).map(g=>({...g,left:g.cap-used("sg-"+g.id+"|1")}))}
+/* Small groups at a coach's open times. OPENG = coaches who take them (Sheet: Coaches tab), HELD = groups already started, by "g-coach|date-start".
+   Starting one needs the coach free for the hour. Joining needs a spot, and the first player's age group and level unless the coach allows a mix. */
+let OPENG=[],HELD={};
+const GROUP_LEN=60;
+const isGroup=()=>["sg","vsg"].includes(st.path);
+const openCoaches=()=>OPENG.filter(g=>coaches().includes(g.coach)&&(!coachSel||coachSel===g.coach));
+function groupOpenings(){const need=players(),list=openCoaches();
+ return slotDates().map(dt=>{const d=iso(dt),wd=dt.getDay(),ct=HOURS[wd],times=[];if(ct)for(let m=ct[0];m+GROUP_LEN<=ct[1];m+=30)for(const g of list){
+   if(!inWin(coachWin(g.coach,wd),m,GROUP_LEN))continue;
+   const key="g-"+slug(g.coach)+"|"+d+"-"+p4(m),h=HELD[key],left=g.cap-used(key);
+   if(left<need)continue;
+   if(h){if(g.mix!=="any"&&(h.ag!==AG()||g.mix!=="age"&&h.level!==pl.level))continue}
+   else if([m,m+30].some(x=>used(coachKey(g.coach,d,x))>0))continue;
+   times.push({d,m,coach:g.coach,keys:Array(need).fill(key),left,cap:g.cap,started:!!h})}
+  return {d,dt,times}})}
 const groupText=g=>g.name+", "+g.days+" at "+fmt(g.time)+(g.coach?" with Coach "+g.coach:"");
 
 /* ---------- camps ---------- */
@@ -359,9 +374,13 @@ const STEP={
   :`<p class="sub">No open times in the next month.</p>`)+`<div class="nav"><button type="button" class="btn ghost" id="callme">None of these work. Call me!</button></div>`,false]},
  ppack:()=>["How many sessions?","Each session is one hour, 1 on 1 with a coach.",`<div class="opts">${PACKS.map(([n,p])=>opt("ppack",n,n===1?"1 session":n+" sessions",n>1?`$${(p/n).toFixed(2)} a session.`:"",`<span class="price">${money(p)}</span>`)).join("")}</div>`,false],
  sgpick:()=>{const gs=groupFits(),need=players();
-  return ["Pick a group",`${esc(label(AGES,AG()))} · ${esc(pl.level)} groups with room for ${need} player${need>1?"s":""}.`,
+  const open=openCoaches(),days=open.length?groupOpenings().filter(x=>x.times.length):[];if(!days.find(x=>x.d===st.sday))st.sday=(days[0]||{}).d;const day=days.find(x=>x.d===st.sday);
+  return [open.length&&!gs.length?"Pick a time":"Pick a group",open.length&&!gs.length?`Open times for the next month with ${open.length>1?"our coaches":"Coach "+esc(open[0].coach)}. Groups are one hour, up to ${Math.max(...open.map(g=>g.cap))} players. This is your first session. Redline sets the rest with you.`:`${esc(label(AGES,AG()))} · ${esc(pl.level)} groups with room for ${need} player${need>1?"s":""}.`,
   (gs.length?`<div class="opts">${gs.map(g=>{const ok=g.left>=need;return `<button type="button" class="opt" data-k="sgses" data-val="${esc(g.id)}" aria-pressed="${st.sgses===g.id}"${ok?"":" disabled"}><b>${esc(g.days)} at ${fmt(g.time)}</b><span>${esc(g.name)}${g.coach?" · Coach "+esc(g.coach):""}</span><span>${g.left<=0?"Full":g.left+" of "+g.cap+" spots left"}</span></button>`}).join("")}</div>`
-  :`<p class="sub">No groups are posted for this age and level yet.</p>`)+`<div class="nav"><button type="button" class="btn ghost" id="callme">None of these work. Call me!</button></div>`,false]},
+  :open.length?"":`<p class="sub">No groups are posted for this age and level yet.</p>`)+
+  (open.length?(gs.length?`<h3 class="dayh">Or pick an open time</h3>`:"")+(days.length?`${calendar(days)}
+  <h3 class="dayh" id="slottimes">${esc(dayl(day.dt))}</h3><div class="opts chips">${day.times.map(o=>`<button type="button" class="opt" data-slot="${o.d}|${o.m}|${esc(o.coach)}" aria-pressed="${!!(st.slot&&st.slot.d===o.d&&st.slot.m===o.m&&st.slot.coach===o.coach)}"><b>${fmt(o.m)}</b><span>${open.length>1?"Coach "+esc(o.coach.split(" ")[0])+" · ":""}${o.started?"Join group, "+o.left+" spot"+(o.left===1?"":"s")+" left":"Start a group"}</span></button>`).join("")}</div>`
+  :`<p class="sub">No open times in the next month.</p>`):"")+`<div class="nav"><button type="button" class="btn ghost" id="callme">None of these work. Call me!</button></div>`,false]},
  when:()=>{const t=iso(tomorrow()),j="2027-01-01",mn=t<j?j:t;return ["When works best?","Pick every day and time that could work. We'll find the best fit and confirm with you.",
   `<h3 class="dayh">Days</h3><div class="opts chips">${DAYORDER.map(d=>HOURS[d]?tog("days",d,DAYS[d],fmt(HOURS[d][0])+" to "+fmt(HOURS[d][1])):`<div class="opt" aria-disabled="true"><b>${DAYS[d]}</b><span>Closed</span></div>`).join("")}</div>
   <h3 class="dayh">Times</h3><div class="opts chips">${WINDOWS.map(w=>tog("wins",w[0],w[1],w[2])).join("")}</div>
@@ -392,9 +411,10 @@ function closedNote(){const t=iso(tomorrow()),up=CLOSEDDATES.filter(c=>c.date>=t
 if(ENDPOINT)fetch(ENDPOINT+"?coaches=1").then(r=>r.json()).then(d=>{if(!Array.isArray(d.coaches))return;
  const L=d.coaches.filter(c=>c&&typeof c.name==="string"&&c.name.trim()&&(c.sport==="basketball"||c.sport==="volleyball")).map(c=>({name:c.name.trim().slice(0,30),sport:c.sport,skills:String(c.skills||"").slice(0,160),photo:typeof c.photo==="string"?c.photo:""}));
  if(L.length){setCoaches(L);if(!sent&&["coachpick","pcoach","mcoach","contact"].includes(steps()[idx]))render()}}).catch(()=>{});
-function useAvail(d){if(d&&d.coachHours&&typeof d.coachHours==="object")COACH_HOURS=d.coachHours;
+function useAvail(d){if(d&&Array.isArray(d.openGroups))OPENG=d.openGroups.filter(g=>g&&typeof g.coach==="string"&&Number.isFinite(g.cap)).map(g=>({coach:g.coach.trim(),mix:g.mix,cap:g.cap}));
+ if(d&&d.coachHours&&typeof d.coachHours==="object")COACH_HOURS=d.coachHours;
  if(d&&Array.isArray(d.groups))GROUPS=d.groups.filter(g=>g&&g.id&&Number.isFinite(g.time)&&Number.isFinite(g.cap)).map(g=>({id:String(g.id),sport:g.sport,ag:g.ag,levels:Array.isArray(g.levels)?g.levels:"all",days:String(g.days||""),time:g.time,coach:String(g.coach||""),cap:g.cap,name:String(g.name||"Small group")}))}
-function useSpots(d){if(d&&d.caps&&typeof d.caps==="object"&&d.taken&&typeof d.taken==="object")SPOTS={caps:d.caps,taken:d.taken}}
+function useSpots(d){if(d&&d.held&&typeof d.held==="object")HELD=d.held;if(d&&d.caps&&typeof d.caps==="object"&&d.taken&&typeof d.taken==="object")SPOTS={caps:d.caps,taken:d.taken}}
 if(ENDPOINT)fetch(ENDPOINT+"?hours=1").then(r=>r.json()).then(d=>{useSpots(d);useAvail(d);if(Array.isArray(d.hours)&&d.hours.length===7){HOURS=d.hours.map(h=>Array.isArray(h)&&h.length===2&&h.every(Number.isFinite)?h:null);if(st.days)st.days=st.days.filter(x=>HOURS[+x])}
  if(Array.isArray(d.closed))CLOSEDDATES=d.closed.filter(c=>c&&/^\d{4}-\d\d-\d\d$/.test(c.date));if(!sent&&["slot","sgpick","clinic","cdays"].includes(steps()[idx]))render()}).catch(()=>{});
 
@@ -422,7 +442,7 @@ function render(){
  const [q,sub,body,showNext]=STEP[k]();
  $("prog").innerHTML=(pl&&!st.path&&!sent?["menu","a","b","c"]:S).map((_,i)=>`<i class="${i<=idx||sent?"on":""}"></i>`).join("");
  $("prog").style.display=k==="start"?"none":"";
- const nextOk=showNext===true||(showNext===false&&st[{sgpick:"sgses"}[k]||k]!=null&&k!=="menu");
+ const nextOk=showNext===true||(showNext===false&&(st[{sgpick:"sgses"}[k]||k]!=null||k==="sgpick"&&st.slot)&&k!=="menu");
  $("step").innerHTML=`<div class="stepcard">${k==="start"?"":`<div class="stepno">${sent?"Done":home?"Step 1":"Step "+(idx+2)+(st.path?" of "+(S.length+1):"")}</div>`}<h1 class="q" tabindex="-1">${q}</h1>${sub?`<p class="sub">${sub}</p>`:""}${body}${showNext==="none"?"":`<div class="nav">${idx>0||k==="player"||k==="menu"?`<button type="button" class="btn ghost" id="back">Back</button>`:""}${nextOk?`<button type="button" class="btn" id="next">Continue</button>`:""}</div>`}</div>`;
  const nm=sport?"REDLINE "+SPORTS[sport].toUpperCase()+" ACADEMY":"REDLINE SKILLS ACADEMY";$("brand").textContent=nm;document.title="Book "+(sport?"Redline "+SPORTS[sport]+" Academy":"Redline Skills Academy");
  ticket()}
@@ -430,14 +450,14 @@ function focusTop(){const h=$("step").querySelector(".q");if(h)h.focus({preventS
 function go(d){idx=Math.max(0,Math.min(steps().length-1,idx+d));render();focusTop()}
 function advance(){const at=idx;setTimeout(()=>{if(idx===at&&!sent)go(1)},150)}
 const CLEAR=["ppack","pcoach","sgmode","sgcount","len","season","grade","mmode","mcoach","mlen","ctype","cdays"];
-function clearAfter(k){k={sgses:"sgpick"}[k]||k;const S=steps(),i=S.indexOf(k);if(i<0)return;S.slice(i+1).forEach(x=>{if(CLEAR.includes(x))delete st[x];if(x==="slot"){delete st.slot;delete st.sday;delete st.callme}if(x==="sgpick"){delete st.sgses;delete st.callme}})}
+function clearAfter(k){k={sgses:"sgpick"}[k]||k;const S=steps(),i=S.indexOf(k);if(i<0)return;S.slice(i+1).forEach(x=>{if(CLEAR.includes(x))delete st[x];if(x==="slot"){delete st.slot;delete st.sday;delete st.callme}if(x==="sgpick"){delete st.sgses;delete st.callme;delete st.slot;delete st.sday}})}
 function err(msg){const e=$("ferr");e.textContent=msg;e.hidden=false}
 function keepContact(){["msg"].forEach(x=>{if($(x))st[x]=$(x).value.trim()});if($("ref"))st.ref=$("ref").value}
 
 $("step").addEventListener("click",async e=>{
  const pfb=e.target.closest("[data-pfilter]");if(pfb){st.pcoach=pfb.dataset.pfilter;st.slot=null;st.callme=false;render();return}
  const sdb=e.target.closest("[data-sday]");if(sdb){st.sday=sdb.dataset.sday;render();const b=document.querySelector(`[data-sday="${st.sday}"]`);if(b)b.focus({preventScroll:true});const h=$("slottimes");if(h)h.scrollIntoView({block:"nearest"});return}
- const slb=e.target.closest("[data-slot]");if(slb){const [d,m]=slb.dataset.slot.split("|"),o=openings().find(x=>x.d===d)?.times.find(x=>x.m===+m);if(o){st.slot=o;st.callme=false;render();advance()}return}
+ const slb=e.target.closest("[data-slot]");if(slb){const [d,m,c]=slb.dataset.slot.split("|"),o=(isGroup()?groupOpenings():openings()).find(x=>x.d===d)?.times.find(x=>x.m===+m&&(!c||x.coach===c));if(o){delete st.sgses;st.slot=o;st.callme=false;render();advance()}return}
  if(e.target.id==="callme"){st.slot=null;delete st.sgses;st.callme=true;go(1);return}
  const tg=e.target.closest("[data-tog]");
  if(tg){const k=tg.dataset.tog,v=tg.dataset.val,a=st[k]||[];st[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v];tg.setAttribute("aria-pressed",st[k].includes(v));if(k==="cdays"||k==="clinics")$("cerr").hidden=true;else st.whenSet=true;ticket();return}
@@ -447,7 +467,7 @@ $("step").addEventListener("click",async e=>{
   if(k==="path"&&v==="private"&&["priv","sg","vpriv","vsg"].includes(st.path)){render();advance();return}
   if(k==="path"&&st.path!==v){const keep={};["pfirst","plast","phone","email","ref"].forEach(x=>{if(st[x])keep[x]=st[x]});st={...keep,path:v}}
   else if(st[k]!==v)clearAfter(k);
-  st[k]=v;if(k==="sgses")st.callme=false;render();advance();return}
+  st[k]=v;if(k==="sgses"){st.callme=false;st.slot=null}render();advance();return}
  const id=e.target.id;
  if(e.target.closest("#switchpl")){pl=null;st={};idx=0;render();focusTop();return}
  const ab=e.target.closest("[data-auth]");if(ab){st.auth=ab.dataset.auth;idx=steps().indexOf("who")+1;render();focusTop();return}
