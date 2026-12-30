@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Google tag: Google Ads and Analytics. No names, phone numbers or emails are sent. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17847064124"></script>
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+gtag("js",new Date());gtag("config","AW-17847064124");gtag("config","G-3FGHTTT3P9");
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book Redline Skills Academy</title>
 <meta name="claude:search" content="A step-by-step booking request page for a youth basketball and volleyball training academy. A parent picks a sport, enters their player's age and skill level, picks a service such as 1 on 1, small group, team tryout or shooting machine, chooses preferred days and times, and sends a request. Red and white sports styling with a live request summary and price.">
@@ -507,6 +513,8 @@ $("step").addEventListener("click",async e=>{
       return err("Sorry, "+f.length+(f.length>1?" of your picks just filled up":" of your picks just filled up")+". Go back to pick another date.")}
      return err("We couldn't send that. Please try again.")}}
    const ph=par.phone.replace(/\D/g,"").slice(-10),nm=(pl.first+" "+pl.last).toLowerCase();known=known.filter(x=>!(x.nm===nm&&x.ph===ph));known.push({nm,ph,pl:JSON.parse(JSON.stringify(pl)),par:{...par}});
+   /* Tell Google a request was sent. Only the sport and service go, nothing about the family. */
+   try{gtag("event","conversion",{send_to:"AW-17847064124/Hn-vCPSl0tgdELyskr5C"});gtag("event","booking_request",{sport:data.sport,service:data.service})}catch(_){}
    sent=data;render();focusTop()}
   catch(_){b.disabled=false;b.textContent="Send request";err("We couldn't send that. Check your connection and try again.")}
   return}
