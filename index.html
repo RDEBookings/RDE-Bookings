@@ -126,8 +126,9 @@ const isDish=n=>/^dr\.?\s*dish/i.test(n||"");
 let COACHES=[],VCOACHES=[];
 function setCoaches(list){COACH_INFO=list;COACHES=list.filter(c=>c.sport==="basketball"&&!isDish(c.name)).map(c=>c.name);VCOACHES=list.filter(c=>c.sport==="volleyball"&&!isDish(c.name)).map(c=>c.name)}
 setCoaches(COACH_INFO);
-const PRIV=100;                                  /* 1 on 1, one session (1 hour) */
-const PACKS=[[1,100],[4,385],[8,750]];              /* basketball 1 on 1 packages: sessions, price */
+const PACKS=[[1,100],[5,365],[10,715]];             /* basketball 1 on 1 packages: sessions, price */
+/* Coaches with their own 1 on 1 price for a one-hour session, either sport. They are booked one session at a time; PACKS does not apply to them. */
+const COACH_RATE={"Mike Haynes":125,"Jenelle Jordan":125};
 const SHOT={solo:35,coach:60};                   /* shooting gun, per 30 minutes */
 const LENS={sgs:[[6,429,"6 weeks"],[8,549,"8 weeks"],[12,799,"12 weeks"],["mo",300,"Monthly"]],gull:[[4,99,"4 weeks"],[8,179,"8 weeks"]]};
 /* Basketball camps are hidden until they are agreed (Aaron, Dec 29). Set to true to show them again. */
@@ -167,6 +168,12 @@ const WINDOWS=[["am","Morning","Before noon"],["mid","Midday","Noon to 3 pm"],["
 const P={priv:"1 on 1",sg:"Small group",team:"Team tryout",shot:"Shooting gun",camp:"Camp",vpriv:"1 on 1",vsg:"Small group",vteam:"Team tryout",vcamp:"Clinic or camp",drop:"Scoring Clinic",vdrop:"Skills Clinic",private:"Private lessons"};
 const NOPRICE=["vpriv","vsg","vteam","vcamp"];
 const coaches=()=>sport==="volleyball"?VCOACHES:COACHES;
+/* A coach's own 1 on 1 price, matched by full or first name like Coach hours; undefined when the usual prices apply. */
+const coachRate=c=>{const x=String(c||"").trim().toLowerCase(),k=Object.keys(COACH_RATE).find(k=>k.toLowerCase()===x||k.toLowerCase().split(" ")[0]===x);return COACH_RATE[k]};
+/* Coaches who can take this 1 on 1: a package leaves out coaches with their own price. */
+const privCoaches=()=>st.ppack>1?coaches().filter(c=>!coachRate(c)):coaches();
+const privRate=c=>coachRate(c)||(sport==="basketball"?PACKS[0][1]:null);
+const ratedNote=()=>coaches().filter(coachRate).map(c=>`Coach ${esc(c.split(" ")[0])} is ${money(coachRate(c))} an hour`).join(". ");
 const SPORTS={basketball:"Basketball",volleyball:"Volleyball"};
 const isTeam=()=>/team/.test(st.path||"");
 
@@ -222,16 +229,18 @@ function calendar(days){const [a,z]=slotRange(),by=Object.fromEntries(days.map(x
  return `<div class="cal" role="group" aria-label="Days">${h}</div>`}
 /* Shooting gun without a coach: weekday -> times it can be booked (minutes after midnight), inside court hours. Days not listed use all court hours. */
 const SOLO_WD=[[360,540],[780,960]],SOLO_HOURS={1:SOLO_WD,2:SOLO_WD,3:SOLO_WD,4:SOLO_WD,5:SOLO_WD};   /* Mon to Fri, 6 to 9 am and 1 to 4 pm */
-function openings(){const out=[],priv=["priv","vpriv"].includes(st.path),len=priv?60:(st.mlen||30),solo=!priv&&st.mmode!=="coach",list=coaches(),
+function openings(){const out=[],priv=["priv","vpriv"].includes(st.path),len=priv?60:(st.mlen||30),solo=!priv&&st.mmode!=="coach",list=priv?privCoaches():coaches(),
   want=priv?(st.pcoach==="any"?list:[st.pcoach]):st.mmode==="coach"?(st.mcoach&&st.mcoach!=="Any coach"?[st.mcoach]:COACHES):null,
   scap=Number.isFinite(SPOTS.caps.shot)?SPOTS.caps.shot:SHOTCAP_DEFAULT;
  for(const dt of slotDates()){const d=iso(dt),wd=dt.getDay(),ct=HOURS[wd],times=[];if(!ct){out.push({d,dt,times});continue}
   for(let m=ct[0];m+len<=ct[1];m+=30){const ms=[];for(let x=m;x<m+len;x+=30)ms.push(x);
    if(solo&&SOLO_HOURS[wd]&&!inWin(SOLO_HOURS[wd],m,len))continue;
    if(!priv&&!ms.every(x=>used(shotKey(d,x))<scap))continue;
-   let coach="",keys=priv?[]:ms.map(x=>shotKey(d,x));
+   let coach="",keys=ms.map(x=>shotKey(d,x));
+   /* 1 on 1: list every free coach, since prices differ by coach. */
+   if(priv){want.filter(c=>inWin(coachWin(c,wd),m,len)&&ms.every(x=>used(coachKey(c,d,x))<1)).forEach(c=>times.push({d,m,coach:c,keys:ms.map(x=>coachKey(c,d,x)),left:null}));continue}
    if(want){coach=want.find(c=>inWin(coachWin(c,wd),m,len)&&ms.every(x=>used(coachKey(c,d,x))<1));if(!coach)continue;keys=keys.concat(ms.map(x=>coachKey(coach,d,x)))}
-   times.push({d,m,coach,keys,left:priv?null:Math.min(...ms.map(x=>scap-used(shotKey(d,x))))})}
+   times.push({d,m,coach,keys,left:Math.min(...ms.map(x=>scap-used(shotKey(d,x))))})}
   out.push({d,dt,times})}
  return out}
 function slotText(){return st.callcoach?"Call requested from Coach "+st.callcoach+". No time set yet.":st.slot?dayl(pd(st.slot.d))+", "+fmt(st.slot.m)+(st.slot.coach?" with Coach "+st.slot.coach:""):st.callme?"No time picked yet. Please call me.":""}
@@ -287,6 +296,10 @@ const campPick=()=>campItems().filter(i=>(st.cdays||[]).includes(i.id));
 /* ---------- price ---------- */
 function players(){return st.path==="sg"&&st.sgmode==="multi"?st.sgcount||2:1}
 function total(){
+ if(["priv","vpriv"].includes(st.path)&&!st.callcoach&&!(st.ppack>1)&&(st.ppack||st.path==="vpriv")){
+  const c=st.slot&&st.slot.coach||(st.pcoach!=="any"?st.pcoach:""),v=st.path==="vpriv";
+  if(c)return privRate(c)?[privRate(c),"1 session"]:null;
+  return v?null:["From "+money(PACKS[0][1]),"1 session"]}
  if(st.path==="priv"&&st.ppack){const k=PACKS.find(x=>x[0]==st.ppack);return k?[k[1],k[0]===1?"1 session":k[0]+" sessions"]:null}
  if(st.path==="sg"&&st.len!=null){const l=LENS[AG()==="5-7"?"gull":"sgs"].find(x=>x[0]==st.len);return l?[l[1],(l[0]==="mo"?"per month":l[2])+(players()>1?", per player":"")]:null}
  if(st.path==="team"&&st.grade)return ["Free","tryout"];
@@ -367,7 +380,7 @@ const STEP={
   ${privOpts(sport==="volleyball","Coach "+esc(coachSel))}
   ${sport==="basketball"?opt("path","shot","Shooting Gun",`Dr. Dish shooting machine with Coach ${esc(coachSel)}. ${money(SHOT.coach)} per 30 min.`,"",true):""}</div>
   <p class="hint"><button type="button" class="btn ghost" id="allsvc">See everything Redline ${SPORTS[sport]} offers</button></p>`,false]}
-  if(sport==="volleyball")return [`What does ${esc(pl.first)} want to do?`,`Volleyball for a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player. We confirm the price when we call.`,`<div class="opts">
+  if(sport==="volleyball")return [`What does ${esc(pl.first)} want to do?`,`Volleyball for a ${esc(label(AGES,ag).toLowerCase())} ${esc(pl.level)} player. ${ratedNote()?"1 on 1 with "+ratedNote()+". We confirm other prices when we call.":"We confirm the price when we call."}`,`<div class="opts">
   ${privOpts(true)}
   ${opt("path","vdrop","Skills Clinics",`Saturday drop-in clinics for middle and high school. ${money(CLINIC_PRICE)} paid at the door.`,"",true)}
   ${opt("path","vteam","Join a Team","Tryouts every season. No charge to try out.","",true)}
@@ -390,11 +403,11 @@ const STEP={
  slot:()=>{const all=openings(),days=all.filter(x=>x.times.length);if(!st.sday||!days.find(x=>x.d===st.sday))st.sday=(days[0]||{}).d;
   const day=days.find(x=>x.d===st.sday),shot=st.path==="shot",only=callScreen(days.length>0),calls=callCoaches();if(only)return only;
   return ["Pick a time",`Open times for the next month${["priv","vpriv"].includes(st.path)?(st.pcoach==="any"?" with all coaches":" with Coach "+esc(st.pcoach)):""}. Tap one to hold it.${st.ppack>1?" This is your first session. Redline sets the rest with you.":" Redline confirms with you."}`,
-  (["priv","vpriv"].includes(st.path)&&!coachSel?`<div class="opts chips" style="margin-bottom:14px">${["any",...coaches()].map(c=>`<button type="button" class="opt" data-pfilter="${esc(c)}" aria-pressed="${st.pcoach===c}"><b>${c==="any"?"All coaches":esc(c.split(" ")[0])}</b></button>`).join("")}</div>`:"")+
+  (["priv","vpriv"].includes(st.path)&&!coachSel?`<div class="opts chips" style="margin-bottom:14px">${["any",...privCoaches()].map(c=>`<button type="button" class="opt" data-pfilter="${esc(c)}" aria-pressed="${st.pcoach===c}"><b>${c==="any"?"All coaches":esc(c.split(" ")[0])}</b></button>`).join("")}</div>`:"")+
   (days.length?`${calendar(days)}
-  <h3 class="dayh" id="slottimes">${esc(dayl(day.dt))}</h3><div class="opts chips">${day.times.map(o=>`<button type="button" class="opt" data-slot="${o.d}|${o.m}" aria-pressed="${!!(st.slot&&st.slot.d===o.d&&st.slot.m===o.m)}"><b>${fmt(o.m)}</b><span>${o.coach&&!shot?"Coach "+esc(o.coach.split(" ")[0]):o.left!=null?o.left+" of "+(Number.isFinite(SPOTS.caps.shot)?SPOTS.caps.shot:SHOTCAP_DEFAULT)+" open":""}</span></button>`).join("")}</div>`
+  <h3 class="dayh" id="slottimes">${esc(dayl(day.dt))}</h3><div class="opts chips">${day.times.map(o=>`<button type="button" class="opt" data-slot="${o.d}|${o.m}${shot?"":"|"+esc(o.coach)}" aria-pressed="${!!(st.slot&&st.slot.d===o.d&&st.slot.m===o.m&&(shot||st.slot.coach===o.coach))}"><b>${fmt(o.m)}</b><span>${o.coach&&!shot?"Coach "+esc(o.coach.split(" ")[0])+(!(st.ppack>1)&&privRate(o.coach)?" · "+money(privRate(o.coach)):""):o.left!=null?o.left+" of "+(Number.isFinite(SPOTS.caps.shot)?SPOTS.caps.shot:SHOTCAP_DEFAULT)+" open":""}</span></button>`).join("")}</div>`
   :`<p class="sub">No open times in the next month.</p>`)+(calls.length?callBox(calls,"Or have a coach call you"):"")+`<div class="nav"><button type="button" class="btn ghost" id="callme">None of these work. Call me!</button></div>`,false]},
- ppack:()=>["How many sessions?","Each session is one hour, 1 on 1 with a coach.",`<div class="opts">${PACKS.map(([n,p])=>opt("ppack",n,n===1?"1 session":n+" sessions",n>1?`$${(p/n).toFixed(2)} a session.`:"",`<span class="price">${money(p)}</span>`)).join("")}</div>`,false],
+ ppack:()=>["How many sessions?","Each session is one hour, 1 on 1 with "+(coachSel?"Coach "+esc(coachSel):"a coach")+"."+(!coachSel&&ratedNote()?" "+ratedNote()+", booked one session at a time.":""),`<div class="opts">${(coachRate(coachSel)?[[1,coachRate(coachSel)]]:PACKS).map(([n,p])=>opt("ppack",n,n===1?"1 session":n+" sessions",n>1?`$${(p/n).toFixed(2)} a session.`:"",`<span class="price">${money(p)}</span>`)).join("")}</div>`,false],
  sgpick:()=>{const gs=groupFits(),need=players();
   const open=openCoaches(),days=open.length?groupOpenings().filter(x=>x.times.length):[];if(!days.find(x=>x.d===st.sday))st.sday=(days[0]||{}).d;const day=days.find(x=>x.d===st.sday),only=callScreen(gs.length>0||days.length>0),calls=callCoaches();if(only)return only;
   return [open.length&&!gs.length?"Pick a time":"Pick a group",open.length&&!gs.length?`Open times for the next month with ${open.length>1?"our coaches":"Coach "+esc(open[0].coach)}. Groups are one hour, up to ${Math.max(...open.map(g=>g.cap))} players. This is your first session. Redline sets the rest with you.`:`${esc(label(AGES,AG()))} · ${esc(pl.level)} groups with room for ${need} player${need>1?"s":""}.`,
@@ -459,6 +472,7 @@ async function lookup(){
 function render(){
  if(pl&&sport&&pl.levels)pl.level=pl.levels[sport]||"";
  if(!sent&&["priv","vpriv"].includes(st.path)&&!st.pcoach)st.pcoach="any";
+ if(!sent&&!coachSel&&st.path==="priv"&&st.pcoach!=="any"&&!privCoaches().includes(st.pcoach))st.pcoach="any";
  if(coachSel&&!sent){if(["priv","vpriv"].includes(st.path))st.pcoach=coachSel;if(st.path==="shot"&&st.mmode==="coach")st.mcoach=coachSel}
  const S=steps(),k=sent?"done":S[idx];
  const [q,sub,body,showNext]=STEP[k]();
@@ -519,7 +533,7 @@ $("step").addEventListener("click",async e=>{
   if(k==="clinic"&&!(st.clinics&&st.clinics.length)){$("cerr").hidden=false;return}
   go(1);return}
  if(id==="send"){keepContact();
-  const t=total(),data={sport:SPORTS[sport],service:P[st.path],details:describe(),price:t?priceText(t)+" ("+t[1]+")":"",players:players(),
+  const t=total(),data={sport:SPORTS[sport],service:P[st.path],details:describe(),price:t&&!/^From/.test(t[0])?priceText(t)+" ("+t[1]+")":"",players:players(),
    player:pl.first+" "+pl.last,age:pl.age,level:pl.level,bestTimes:st.sgses?(()=>{const g=GROUPS.find(x=>x.id===st.sgses);return g?groupText(g):""})():slotText(),
    callCoach:!!st.callcoach,coach:st.callcoach?st.callcoach:st.slot&&st.slot.coach?st.slot.coach:st.pcoach&&st.pcoach!=="any"?st.pcoach:st.mcoach&&st.mcoach!=="Any coach"?st.mcoach:coachSel||"",parentFirst:par.pfirst,parentLast:par.plast,phone:par.phone,email:par.email,returning:!!pl.returning,invitedBy:st.ref||"",note:st.msg||"",company:$("company").value,page:location.host||"preview",
    slots:st.slot?st.slot.keys:st.sgses?Array(players()).fill("sg-"+st.sgses+"|1"):/drop/.test(st.path)?(st.clinics||[]):st.path==="camp"?(st.cdays||[]).map(x=>(st.ctype==="summer"?"summer":"holiday")+"|"+x):[]};
