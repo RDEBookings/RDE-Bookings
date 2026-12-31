@@ -127,8 +127,8 @@ let COACHES=[],VCOACHES=[];
 function setCoaches(list){COACH_INFO=list;COACHES=list.filter(c=>c.sport==="basketball"&&!isDish(c.name)).map(c=>c.name);VCOACHES=list.filter(c=>c.sport==="volleyball"&&!isDish(c.name)).map(c=>c.name)}
 setCoaches(COACH_INFO);
 const PACKS=[[1,100],[5,365],[10,715]];             /* basketball 1 on 1 packages: sessions, price */
-/* Coaches with their own 1 on 1 price for a one-hour session, either sport. They are booked one session at a time; PACKS does not apply to them. */
-const COACH_RATE={"Mike Haynes":125,"Jenelle Jordan":125};
+/* Coaches with their own 1 on 1 prices, either sport: sessions, price. These replace PACKS for that coach. */
+const COACH_PACKS={"Mike Haynes":[[1,125],[5,625],[10,1250]],"Jenelle Jordan":[[1,125]]};
 const SHOT={solo:35,coach:60};                   /* shooting gun, per 30 minutes */
 const LENS={sgs:[[6,429,"6 weeks"],[8,549,"8 weeks"],[12,799,"12 weeks"],["mo",300,"Monthly"]],gull:[[4,99,"4 weeks"],[8,179,"8 weeks"]]};
 /* Basketball camps are hidden until they are agreed (Aaron, Dec 29). Set to true to show them again. */
@@ -168,11 +168,13 @@ const WINDOWS=[["am","Morning","Before noon"],["mid","Midday","Noon to 3 pm"],["
 const P={priv:"1 on 1",sg:"Small group",team:"Team tryout",shot:"Shooting gun",camp:"Camp",vpriv:"1 on 1",vsg:"Small group",vteam:"Team tryout",vcamp:"Clinic or camp",drop:"Scoring Clinic",vdrop:"Skills Clinic",private:"Private lessons"};
 const NOPRICE=["vpriv","vsg","vteam","vcamp"];
 const coaches=()=>sport==="volleyball"?VCOACHES:COACHES;
-/* A coach's own 1 on 1 price, matched by full or first name like Coach hours; undefined when the usual prices apply. */
-const coachRate=c=>{const x=String(c||"").trim().toLowerCase(),k=Object.keys(COACH_RATE).find(k=>k.toLowerCase()===x||k.toLowerCase().split(" ")[0]===x);return COACH_RATE[k]};
-/* Coaches who can take this 1 on 1: a package leaves out coaches with their own price. */
-const privCoaches=()=>st.ppack>1?coaches().filter(c=>!coachRate(c)):coaches();
-const privRate=c=>coachRate(c)||(sport==="basketball"?PACKS[0][1]:null);
+/* A coach's own 1 on 1 prices, matched by full or first name like Coach hours; undefined when the usual prices apply. */
+const ownPacks=c=>{const x=String(c||"").trim().toLowerCase(),k=Object.keys(COACH_PACKS).find(k=>k.toLowerCase()===x||k.toLowerCase().split(" ")[0]===x);return COACH_PACKS[k]};
+const coachRate=c=>(ownPacks(c)||[[]])[0][1];
+/* What the picked number of sessions costs with this coach; null when there is no set price. */
+const privPrice=c=>((ownPacks(c)||(sport==="basketball"?PACKS:[])).find(x=>x[0]===(st.ppack||1))||[])[1]||null;
+/* Coaches who can take this 1 on 1: a package leaves out coaches who do not sell it. */
+const privCoaches=()=>st.ppack>1?coaches().filter(privPrice):coaches();
 const ratedNote=()=>coaches().filter(coachRate).map(c=>`Coach ${esc(c.split(" ")[0])} is ${money(coachRate(c))} an hour`).join(". ");
 const SPORTS={basketball:"Basketball",volleyball:"Volleyball"};
 const isTeam=()=>/team/.test(st.path||"");
@@ -296,11 +298,11 @@ const campPick=()=>campItems().filter(i=>(st.cdays||[]).includes(i.id));
 /* ---------- price ---------- */
 function players(){return st.path==="sg"&&st.sgmode==="multi"?st.sgcount||2:1}
 function total(){
- if(["priv","vpriv"].includes(st.path)&&!st.callcoach&&!(st.ppack>1)&&(st.ppack||st.path==="vpriv")){
-  const c=st.slot&&st.slot.coach||(st.pcoach!=="any"?st.pcoach:""),v=st.path==="vpriv";
-  if(c)return privRate(c)?[privRate(c),"1 session"]:null;
-  return v?null:["From "+money(PACKS[0][1]),"1 session"]}
- if(st.path==="priv"&&st.ppack){const k=PACKS.find(x=>x[0]==st.ppack);return k?[k[1],k[0]===1?"1 session":k[0]+" sessions"]:null}
+ if((st.path==="priv"&&st.ppack||st.path==="vpriv")&&!st.callcoach){
+  const c=st.slot&&st.slot.coach||(st.pcoach!=="any"?st.pcoach:""),n=st.ppack>1?st.ppack+" sessions":"1 session";
+  if(c)return privPrice(c)?[privPrice(c),n]:null;
+  const all=privCoaches().map(privPrice).filter(Boolean);
+  return st.path==="vpriv"||!all.length?null:[Math.min(...all)===Math.max(...all)?all[0]:"From "+money(Math.min(...all)),n]}
  if(st.path==="sg"&&st.len!=null){const l=LENS[AG()==="5-7"?"gull":"sgs"].find(x=>x[0]==st.len);return l?[l[1],(l[0]==="mo"?"per month":l[2])+(players()>1?", per player":"")]:null}
  if(st.path==="team"&&st.grade)return ["Free","tryout"];
  if(/drop/.test(st.path)&&st.clinics&&st.clinics.length){const n=st.clinics.length;return [CLINIC_PRICE*n,n===1?"per clinic":n+" clinics"]}
@@ -405,9 +407,9 @@ const STEP={
   return ["Pick a time",`Open times for the next month${["priv","vpriv"].includes(st.path)?(st.pcoach==="any"?" with all coaches":" with Coach "+esc(st.pcoach)):""}. Tap one to hold it.${st.ppack>1?" This is your first session. Redline sets the rest with you.":" Redline confirms with you."}`,
   (["priv","vpriv"].includes(st.path)&&!coachSel?`<div class="opts chips" style="margin-bottom:14px">${["any",...privCoaches()].map(c=>`<button type="button" class="opt" data-pfilter="${esc(c)}" aria-pressed="${st.pcoach===c}"><b>${c==="any"?"All coaches":esc(c.split(" ")[0])}</b></button>`).join("")}</div>`:"")+
   (days.length?`${calendar(days)}
-  <h3 class="dayh" id="slottimes">${esc(dayl(day.dt))}</h3><div class="opts chips">${day.times.map(o=>`<button type="button" class="opt" data-slot="${o.d}|${o.m}${shot?"":"|"+esc(o.coach)}" aria-pressed="${!!(st.slot&&st.slot.d===o.d&&st.slot.m===o.m&&(shot||st.slot.coach===o.coach))}"><b>${fmt(o.m)}</b><span>${o.coach&&!shot?"Coach "+esc(o.coach.split(" ")[0])+(!(st.ppack>1)&&privRate(o.coach)?" · "+money(privRate(o.coach)):""):o.left!=null?o.left+" of "+(Number.isFinite(SPOTS.caps.shot)?SPOTS.caps.shot:SHOTCAP_DEFAULT)+" open":""}</span></button>`).join("")}</div>`
+  <h3 class="dayh" id="slottimes">${esc(dayl(day.dt))}</h3><div class="opts chips">${day.times.map(o=>`<button type="button" class="opt" data-slot="${o.d}|${o.m}${shot?"":"|"+esc(o.coach)}" aria-pressed="${!!(st.slot&&st.slot.d===o.d&&st.slot.m===o.m&&(shot||st.slot.coach===o.coach))}"><b>${fmt(o.m)}</b><span>${o.coach&&!shot?"Coach "+esc(o.coach.split(" ")[0])+(privPrice(o.coach)?" · "+money(privPrice(o.coach)):""):o.left!=null?o.left+" of "+(Number.isFinite(SPOTS.caps.shot)?SPOTS.caps.shot:SHOTCAP_DEFAULT)+" open":""}</span></button>`).join("")}</div>`
   :`<p class="sub">No open times in the next month.</p>`)+(calls.length?callBox(calls,"Or have a coach call you"):"")+`<div class="nav"><button type="button" class="btn ghost" id="callme">None of these work. Call me!</button></div>`,false]},
- ppack:()=>["How many sessions?","Each session is one hour, 1 on 1 with "+(coachSel?"Coach "+esc(coachSel):"a coach")+"."+(!coachSel&&ratedNote()?" "+ratedNote()+", booked one session at a time.":""),`<div class="opts">${(coachRate(coachSel)?[[1,coachRate(coachSel)]]:PACKS).map(([n,p])=>opt("ppack",n,n===1?"1 session":n+" sessions",n>1?`$${(p/n).toFixed(2)} a session.`:"",`<span class="price">${money(p)}</span>`)).join("")}</div>`,false],
+ ppack:()=>["How many sessions?","Each session is one hour, 1 on 1 with "+(coachSel?"Coach "+esc(coachSel):"a coach")+"."+(!coachSel&&ratedNote()?" "+ratedNote()+", for 1, 5 or 10 sessions.":""),`<div class="opts">${(ownPacks(coachSel)||PACKS).map(([n,p])=>opt("ppack",n,n===1?"1 session":n+" sessions",n>1?`$${(p/n).toFixed(2)} a session.`:"",`<span class="price">${money(p)}</span>`)).join("")}</div>`,false],
  sgpick:()=>{const gs=groupFits(),need=players();
   const open=openCoaches(),days=open.length?groupOpenings().filter(x=>x.times.length):[];if(!days.find(x=>x.d===st.sday))st.sday=(days[0]||{}).d;const day=days.find(x=>x.d===st.sday),only=callScreen(gs.length>0||days.length>0),calls=callCoaches();if(only)return only;
   return [open.length&&!gs.length?"Pick a time":"Pick a group",open.length&&!gs.length?`Open times for the next month with ${open.length>1?"our coaches":"Coach "+esc(open[0].coach)}. Groups are one hour, up to ${Math.max(...open.map(g=>g.cap))} players. This is your first session. Redline sets the rest with you.`:`${esc(label(AGES,AG()))} · ${esc(pl.level)} groups with room for ${need} player${need>1?"s":""}.`,
